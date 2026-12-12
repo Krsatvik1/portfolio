@@ -1018,9 +1018,10 @@ function mrDrop(m) { m.dead = true; m.chunks.length = 0; try { if (m.mr.state !=
 function recClear() { const R = REC; if (!R) return; for (const m of R.mrs) mrDrop(m); R.mrs = []; }
 function tierEnd(t) { t.ok = false; t.gops = []; try { if (t.enc && t.enc.state !== 'closed') t.enc.close(); } catch (_) {} }
 function recPlain(R) { if (REC !== R) return; R.ok = false; R.mode = ''; R.mime = filmMime(); if (!R.mime) return; try { R.stream = rec.captureStream(FILM_FPS); R.mode = 'mr'; R.ok = true; } catch (_) {} }
+const recSize = () => [720, Math.round(Math.min(16 / 9, H * .86 / W) * 720 / 2) * 2];
 function recInit() {
   if (REC) { recClear(); for (const t of REC.tiers) tierEnd(t); if (REC.stream) for (const t of REC.stream.getTracks()) t.stop(); }
-  const w = 720, h = Math.round(Math.min(16 / 9, H * .86 / W) * w / 2) * 2; rec.width = w; rec.height = h; /* the lower part of the screen, 9 by 16 on a phone: the strip at the top where the paper is still bare is left out */
+  const [w, h] = recSize(); rec.width = w; rec.height = h; /* the lower part of the screen, 9 by 16 on a phone: the strip at the top where the paper is still bare is left out */
   const R = REC = { w, h, mode: '', ok: false, tiers: [], clock: 0, last: -1, mrs: [], mime: null, stream: null };
   if (!window.VideoEncoder || !window.VideoFrame || Q.get('film') === 'mr') { recPlain(R); return; }
   (async () => {
@@ -1045,7 +1046,7 @@ function recOut(R, t, ch, meta) {
   const gp = L[L.length - 1]; if (gp) gp.s.push({ d, t: ch.timestamp, key: ch.type === 'key' });
 }
 /* the sheet as it is on the screen now, into the film */
-function recDraw() { const R = REC, k = W / R.w; rg.drawImage(cv, PX * DPR, (H - R.h * k) * DPR, W * DPR, R.h * k * DPR, 0, 0, R.w, R.h); }
+function recDraw() { const R = REC, k = W / R.w, y = H - R.h * k; if (y < 0) { rg.fillStyle = '#f6f2e8'; rg.fillRect(0, 0, R.w, R.h); } rg.drawImage(cv, PX * DPR, y * DPR, W * DPR, R.h * k * DPR, 0, 0, R.w, R.h); } /* a screen grown shorter than the film since it began leaves paper at the top */
 function recFrame(dt) {
   const R = REC; if (!R || !R.ok || !filmGate()) return;
   R.clock += dt;
@@ -1118,8 +1119,9 @@ fX.addEventListener('click', endFilm);
 document.addEventListener('visibilitychange', () => { if (document.hidden) recClear(); }); /* a recorder would go on counting the time away as a still picture */
 fS.addEventListener('click', () => {
   const f = film; if (!f || !f.blob) return; const file = filmFile();
-  if (f.canShare) { navigator.share({ files: [file] }).catch(() => {}); return; } /* the phone's own share sheet, where the page is allowed it */
-  const a = document.createElement('a'), u = URL.createObjectURL(file); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  const save = () => { const a = document.createElement('a'), u = URL.createObjectURL(file); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
+  if (f.canShare) navigator.share({ files: [file] }).catch(e => { if (!e || e.name !== 'AbortError') save(); }); /* the phone's own share sheet, where the page is allowed it; refused (not just closed), the file is saved instead */
+  else save();
 });
 
 function userStyle(t) {
@@ -1274,7 +1276,7 @@ function patchRecipe(kind, B, P, o, R) {
   } else if (kind === 'grass') {
     for (const p of some(clamp(Math.round(area / 420), 3, 16), 3)) tuft(B, p, R);
     for (const p of some(clamp(Math.round(area / 2600), 1, 3), 8)) flowers(B, p, R);
-    if (area > 5200) for (const p of some(2 + Math.floor(R() * 3), 7)) sheep(B, p[0], p[1], R);
+    if (area > 5200) LQ.push({ kind: 'sheep', p: c, area: P, rad: Math.min(46, Math.sqrt(area) * .4) }); /* a big meadow gets a few sheep, living ones, drawn by whichever tool is free */
   } else if (kind === 'field') {
     if (hollow) for (const [p, q] of spans(P, o.th, 24, R())) if (dist(p, q) > 12 && R() < .85) line(B, 'wash', [mix(p, q, .06), mix(p, q, .94)], { col: tint(col, .2), w: 24, a: .4, id: id + p[0] }, -99);
     edge(.8, .46); const dark = shade(col, .76);
@@ -1286,7 +1288,7 @@ function patchRecipe(kind, B, P, o, R) {
     else { const put = []; grid(33, 9, (x, y) => { if (k < 9 && put.every(q => dist(q, [x, y]) > 27)) { put.push([x, y]); k++; hs(x, y, 19 + 4 * R(), 12 + 3 * R(), o.th + (R() < .3 ? 1.5708 : 0)); } }); if (!k) hs(c[0], c[1], 22, 14, o.th); }
   } else if (kind === 'fence' && hollow) { /* a ring of pen is a paddock */
     for (let i = 0; i < n; i += 2) { const q = outward(i, 0); B.pen.push(S('pen', [[q[0] - q[2] * 2.6, q[1] - q[3] * 2.6], [q[0] + q[2] * 2.6, q[1] + q[3] * 2.6]], { w: 1.25, a: .85 })); }
-    for (const p of some(clamp(Math.round(area / 1500), 2, 6), 7)) sheep(B, p[0], p[1], R);
+    LQ.push({ kind: R() < .5 ? 'cow' : 'sheep', p: c, area: P, rad: Math.min(46, Math.sqrt(area) * .4), n: clamp(Math.round(area / 1500), 2, 5) });
     for (const p of some(5, 3)) tuft(B, p, R);
   } else if (kind === 'road' && hollow) { /* a ring of pencil is a plot, and gets a crop */
     for (const [p, q] of spans(P, o.th, 24, R())) if (dist(p, q) > 12 && R() < .8) line(B, 'wash', [mix(p, q, .08), mix(p, q, .92)], { col: PAL.straw, w: 22, a: .38, id: id + p[0] }, -99);
@@ -1319,7 +1321,7 @@ function recipe(kind, B, P, w, R, id, col, mine, extra) {
     if (!mine) for (const seg of chop(hand(P, .7, id, 5), 160, 0)) B.pen.push(S('pen', seg, { w: 1.2 }));
     along(9, (p, n) => B.pen.push(S('pen', [[p[0] - n[0] * 2.6, p[1] - n[1] * 2.6], [p[0] + n[0] * 2.6, p[1] + n[1] * 2.6]], { w: 1.25, a: .85 })));
     along(52, (p, n, i) => { const x = p[0] + n[0] * 9, y = p[1] + n[1] * 9; if (i && clearAt(x, y, 3)) { dab(B, x, y, PAL.leafDark, 7, R); dab(B, x + 3, y - 2, PAL.leaf, 6, R); } });
-    along(60, (p, n, i) => { if (i % 2) return; for (let k = 0; k < 2; k++) { const o = -14 - 14 * R(), x = p[0] + n[0] * o + (R() - .5) * 20, y = p[1] + n[1] * o + (R() - .5) * 20; if (clearAt(x, y, 5)) sheep(B, x, y, R); } });
+    along(120, (p, n, i) => { if (i % 2) return; const x = p[0] - n[0] * 22, y = p[1] - n[1] * 22; if (clearAt(x, y, 8)) LQ.push({ kind: 'sheep', p: [x, y], rad: 16, n: 2 }); }); /* sheep on one side of a fence */
   } else if (kind === 'rail') {
     if (!mine) for (const seg of chop(P, 130, 0)) B.bpen.push(S('bpen', seg, { w: 3 }));
     along(7, (p, n) => B.pen.push(S('pen', [[p[0] - n[0] * 5, p[1] - n[1] * 5], [p[0] + n[0] * 5, p[1] + n[1] * 5]], { w: 1.1, a: .8 })));
@@ -1349,7 +1351,8 @@ function build(kind, strokes) {
   const E1 = u1 - u0 + 2 * r, E2 = v1 - v0 + 2 * r, runs = spines(strokes.map(q => q.S), r + 3), Ls = runs.reduce((a, q) => a + polyLen(q), 0);
   const sh = { kind, strokes, r, bb: [bb[0] - r, bb[1] - r, bb[2] + r, bb[3] + r], feats: [], zs: [], cls: 'dot', E1, E2, A, Ls };
   /* what is planned here is cut against every other thing you have drawn, so nothing of one answer runs through another */
-  const add = (name, B) => { for (const k in B) B[k] = B[k].flatMap(replan); const f = feature(name, B, { user: true }); if (f.stages.length) { features.push(f); sh.feats.push(f); } };
+  const add = (name, B) => { for (const k in B) B[k] = B[k].flatMap(replan); const f = feature(name, B, { user: true }); if (f.stages.length) { features.push(f); sh.feats.push(f); }
+    for (const q of LQ) { const cs = spawn(q.kind, q.p[0], q.p[1], R, q); if (cs.length) { const lf = lifeFeat(cs, { after: f.stages.length ? f : null }); if (lf.stages.length) features.push(lf); } } LQ.length = 0; }; /* what lives in what was drawn comes after it, as the land's own creatures do */
   const zone = (pts, zr) => { const z = { kind, pts, r: zr, bb: bbOf(pts) }; zones.push(z); sh.zs.push(z); };
   let P = null;
   if (E1 >= 2 * r + 14 && (A / (E1 * E2) > .42 && E2 > 2 * r + 20 || Ls / E1 > 2.4)) { P = roundLoop(contour(m, gw, gh).map(([x, y]) => [bx + (x + .5) * g, by + (y + .5) * g])); if (P.length < 6) P = null; }
@@ -1666,7 +1669,7 @@ PAPER = makePaper(); GRAIN = makeGrain();
 reset();
 if (Q.has('t')) { const n = Math.round(+Q.get('t') * 30); for (let i = 0; i < n; i++) step(1 / 30); }
 let lastW = innerWidth;
-addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) > 40) { lastW = innerWidth; reset(); } else { H = innerHeight; cv.width = Math.round(SW * DPR); cv.height = Math.round(H * DPR); layPots(); recInit(); } });
+addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) > 40) { lastW = innerWidth; reset(); } else { H = innerHeight; cv.width = Math.round(SW * DPR); cv.height = Math.round(H * DPR); layPots(); } }); /* a bar of the browser coming or going is not to cost the film: the film keeps the shape it began with */
 /* a press on a pot loads the chosen tool; a tap on a tool chooses it (it goes on working); a press anywhere else draws */
 cv.addEventListener('pointerdown', e => {
   for (let k = 0; held && held.up && k < 400; k++) heldStep(.05); /* a quick second touch: the mark before it is finished at once, not waited for */
