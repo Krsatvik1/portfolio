@@ -1037,7 +1037,7 @@ function recInit() {
 function recOut(R, t, ch, meta) {
   if (REC !== R || !t.ok) return; const dc = meta && meta.decoderConfig;
   if (dc && dc.description) { const d = dc.description; t.desc = new Uint8Array(d.buffer ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d.slice(0)); t.cs = dc.colorSpace || null; }
-  const d = new Uint8Array(ch.byteLength); ch.copyTo(d), L = t.gops;
+  const d = new Uint8Array(ch.byteLength), L = t.gops; ch.copyTo(d);
   if (ch.type === 'key') { L.push({ t: ch.timestamp, s: [] });
     if (!t.hold && ch.timestamp - L[0].t > FILM_MAX * 1e6) { /* this one's film has grown too long */
       if (R.tiers.some(q => q.ok && q.k > t.k)) { tierEnd(t); return; } /* a faster one holds the whole play: this one is done with */
