@@ -8,14 +8,16 @@ canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh;height:100d
 canvas.over{cursor:pointer}canvas.sheet,canvas.held{cursor:crosshair}
 #film{position:fixed;inset:0;z-index:2;background:#2f2b28;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));box-sizing:border-box;touch-action:none}
 #film[hidden]{display:none}
-#pv,#pi{display:block;min-height:0;flex:0 1 auto;max-width:100%;max-height:calc(100% - 66px);border-radius:5px;box-shadow:0 8px 30px rgba(0,0,0,.45);background:#f6f2e8}
+#pv,#pi{display:block;min-height:0;flex:0 1 auto;max-width:100%;max-height:calc(100% - 76px);border-radius:5px;box-shadow:0 8px 30px rgba(0,0,0,.45);background:#f6f2e8}
 #film.pic #pv,#film.vid #pi{display:none}
 #fb{display:flex;align-items:center;justify-content:center;gap:26px;height:48px;flex:none}
 #fb button{all:unset;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 50% 52%,#f7f3ea 0 62%,transparent 63%),linear-gradient(135deg,#fdfaf3,#b9b2a3);box-shadow:3px 5px 8px rgba(0,0,0,.4);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #fb svg{width:22px;height:22px;fill:none;stroke:#26272c;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #film.share .dn,#film.save .up{display:none}
+#fn{margin:-8px 0 0;height:16px;flex:none;font:500 13px/16px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.01em;color:#e9e2d4;opacity:0;transition:opacity .25s}
+#fn.on{opacity:.8}
 </style></head><body><canvas id="c"></canvas><i id="sa" style="position:fixed;left:0;bottom:0;width:0;height:env(safe-area-inset-bottom,0px)"></i>
-<div id="film" hidden><video id="pv" playsinline muted loop autoplay></video><img id="pi" alt=""><div id="fb"><button id="fx" aria-label="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button id="fs" aria-label="share"><svg viewBox="0 0 24 24"><path class="up" d="M12 15V4M7.5 8.2L12 3.8l4.5 4.4"/><path class="dn" d="M12 4v11M7.5 10.8L12 15.2l4.5-4.4"/><path d="M5 13.5V20h14v-6.5"/></svg></button></div></div>
+<div id="film" hidden><video id="pv" playsinline muted loop autoplay></video><img id="pi" alt=""><div id="fb"><button id="fx" aria-label="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button id="fs" aria-label="share"><svg viewBox="0 0 24 24"><path class="up" d="M12 15V4M7.5 8.2L12 3.8l4.5 4.4"/><path class="dn" d="M12 4v11M7.5 10.8L12 15.2l4.5-4.4"/><path d="M5 13.5V20h14v-6.5"/></svg></button></div><p id="fn"></p></div>
 <script>
 'use strict';
 /* draw along: a blank sheet of paper feeds down the screen. Nothing is on it until a tool puts it there. A set of
@@ -1055,9 +1057,11 @@ function recFrame(dt) {
     if (!L.length || R.clock - L[L.length - 1].t0 >= MR_MAX / 2) try { const m = { t0: R.clock, chunks: [], dead: false, mr: new MediaRecorder(R.stream, { mimeType: R.mime, videoBitsPerSecond: 6e6 }) };
       m.mr.ondataavailable = e => { if (!m.dead && e.data && e.data.size) m.chunks.push(e.data); }; m.mr.start(); L.push(m); if (L.length > 2) mrDrop(L.shift()); } catch (_) { R.ok = false; }
     return; }
-  let base = null;
-  for (const t of R.tiers) { const per = t.div / FILM_FPS; /* each coder at its own pace, on its own clock: the play's clock divided by its speed */
-    if (!t.ok || R.clock - t.last < per - .004 || t.enc.encodeQueueSize > 1) continue; /* a frame the coder has no room for is let go, so work never piles up behind it */
+  let base = null, busy = false;
+  for (const t of R.tiers) { const per = t.div / FILM_FPS, first = t.k === 0; /* each coder at its own pace, on its own clock: the play's clock divided by its speed */
+    if (!t.ok || R.clock - t.last < per - .004) continue;
+    if (first ? t.enc.encodeQueueSize > 3 : busy || t.enc.encodeQueueSize > 1) { busy = busy || first; continue; } /* the film as played comes first: it may run a few frames behind, and while it is behind the faster ones wait their turn. A short play is shared as it was, every frame */
+    if (first && t.enc.encodeQueueSize > 1) busy = true;
     t.last = t.last < 0 || R.clock - t.last > per * 1.5 ? R.clock : t.last + per;
     let vf = null;
     try { if (!base) { recDraw(); base = new VideoFrame(rec, { timestamp: 0 }); } vf = new VideoFrame(base, { timestamp: Math.round(R.clock / t.div * 1e6) }); t.enc.encode(vf, { keyFrame: t.n % FILM_FPS === 0 }); t.n++; } catch (_) { tierEnd(t); if (!R.tiers.some(q => q.ok)) recPlain(R); }
@@ -1070,7 +1074,8 @@ function recGovern(gap) {
   if (!filmGate()) { R.pre += (gap - R.pre) / 200; return; }
   R.gt += gap; if (R.gt < 700) return; R.gs += gap; R.gn++; if (R.gs < 3000) return;
   const avg = R.gs / R.gn, live = R.tiers.filter(t => t.ok); R.gt = R.gs = R.gn = 0;
-  if (avg > R.pre * 1.2 + 1.5) { if (R.shed < 2 && live.length > 1) { tierEnd(live[0]); R.shed++; R.gov = 0; } else R.gov = -1; return; } /* two closed and still slow: it is not the film, and a third would leave a film of stills */
+  const can = live.filter(t => t.k > 0 || R.clock > FILM_MAX); /* the film as played is never closed while the play still fits one film: a short play is shared as it was */
+  if (avg > R.pre * 1.2 + 1.5) { if (R.shed < 2 && can.length && live.length > 1) { tierEnd(can[0]); R.shed++; R.gov = 0; } else R.gov = -1; return; } /* two closed and still slow: it is not the film, and a third would leave a film of stills */
   if (++R.gov >= 4) R.gov = -1;
 }
 /* which coder's film it is to be: the slowest-running one that still holds the play from its start; and where in it the film begins (its start, but for the fastest of all once that has run past the longest film) */
@@ -1106,7 +1111,7 @@ function mux(R, T, S, slow = 1) {
   const m = moov(ftyp.length + moov(0).length + 8);
   return new Blob([ftyp, m, new Uint8Array(u32(size + 8).concat(str('mdat'))), ...S.map(q => q.d)], { type: 'video/mp4' });
 }
-const filmEl = document.getElementById('film'), pv = document.getElementById('pv'), pi = document.getElementById('pi'), fS = document.getElementById('fs'), fX = document.getElementById('fx');
+const fN = document.getElementById('fn'), filmEl = document.getElementById('film'), pv = document.getElementById('pv'), pi = document.getElementById('pi'), fS = document.getElementById('fs'), fX = document.getElementById('fx');
 function startFilm() {
   if (film || !filmCan()) return; /* nothing on the sheet yet: nothing to film */
   for (let k = 0; held && k < 400; k++) { held.up = true; heldStep(.05); } gest = null;
@@ -1117,9 +1122,19 @@ function startFilm() {
   else if (R.ok) { const t = recTier(); if (!t) pic(); else { t.hold = true; t.enc.flush().then(() => { if (film !== f) return; f.speed = recSpeed(t); f.blob = mux(R, t, recPick(t), t.div / f.speed); filmReady(); }).catch(pic); } } /* held: it is not to be closed for running long while its film is being written */
   else pic();
 }
+/* the words that go with the film: what was played and how fast, whether it was drawn on, where to find the page, and who made it, tagged. The phone hands them to X with the film; Instagram takes no words from a page, so they are also copied, ready to paste */
+const FILM_URL = 'krsatvik.xyz/draw';
+function filmWords(f) {
+  const T = Math.round(f.dur * f.speed), t = T < 90 ? `${T} seconds` : `${Math.round(T / 60)} minutes`, sp = f.speed === 1 ? '' : f.speed === 2 ? ', played here twice as fast' : `, played here ${f.speed} times as fast`;
+  const what = f.drew ? `I drew along with the pencils and brushes for ${t}${sp}.` : `${t[0].toUpperCase() + t.slice(1)} of pencils and brushes drawing a countryside on their own${sp}.`;
+  const how = 'No AI: every line is code' + (f.drew ? ', and some of them are mine.' : '.');
+  const go = f.drew ? `Draw your own: ${FILM_URL}` : `Watch it, or pick up a pencil: ${FILM_URL}`;
+  return { x: `${what} ${how}\n\n${go}\n\n@_allotropes #creativecoding #generativeart`, ig: `${what} ${how}\n\n${go}\n\n@allotropes.design\n\n#creativecoding #generativeart #proceduralart #sketchbook #illustration #mapart` };
+}
 function filmFile() { const f = film; return new File([f.blob], `draw-along-${f.seed}.${f.ext}`, { type: f.blob.type }); }
 function filmReady() {
-  const f = film, v = f.ext !== 'png', el = v ? pv : pi; try { f.canShare = !!(navigator.canShare && navigator.canShare({ files: [filmFile()] })); } catch (_) { f.canShare = false; }
+  const f = film; f.dur = f.dur || (REC && REC.mode === 'mr' ? Math.min(MR_MAX, REC.clock) : recDur()); f.speed = f.speed || 1; f.drew = shapes.length > 0; f.words = filmWords(f); fN.textContent = ''; fN.className = '';
+  const v = f.ext !== 'png', el = v ? pv : pi; try { f.canShare = !!(navigator.canShare && navigator.canShare({ files: [filmFile()] })); } catch (_) { f.canShare = false; }
   f.url = URL.createObjectURL(f.blob); pv.style.aspectRatio = pi.style.aspectRatio = `${REC.w}/${REC.h}`; el.src = f.url; if (v) { const q = pv.play(); if (q && q.catch) q.catch(() => {}); }
   filmEl.className = (v ? 'vid ' : 'pic ') + (f.canShare ? 'share' : 'save'); filmEl.hidden = false;
 }
@@ -1131,8 +1146,9 @@ fX.addEventListener('click', endFilm);
 document.addEventListener('visibilitychange', () => { if (document.hidden) recClear(); }); /* a recorder would go on counting the time away as a still picture */
 fS.addEventListener('click', () => {
   const f = film; if (!f || !f.blob) return; const file = filmFile();
+  const w = f.words; try { if (navigator.clipboard) navigator.clipboard.writeText(w.ig).then(() => { fN.textContent = 'caption copied, paste it in instagram'; fN.className = 'on'; }, () => {}); } catch (_) {} /* in the same tap as the share, while the page may still write */
   const save = () => { const a = document.createElement('a'), u = URL.createObjectURL(file); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
-  if (f.canShare) navigator.share({ files: [file] }).catch(e => { if (!e || e.name !== 'AbortError') save(); }); /* the phone's own share sheet, where the page is allowed it; refused (not just closed), the file is saved instead */
+  if (f.canShare) navigator.share({ files: [file], text: w.x }).catch(e => { if (!e || e.name !== 'AbortError') save(); }); /* the phone's own share sheet, where the page is allowed it; refused (not just closed), the file is saved instead */
   else save();
 });
 
@@ -1711,7 +1727,7 @@ for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, e => {
 cv.addEventListener('lostpointercapture', e => { if (gest && e.pointerId === gest.pid) gest = null; if (held && e.pointerId === held.pid) held.up = true; });
 addEventListener('keydown', e => { if (e.key === 'l') LOOK = 'abcd'['abcd'.indexOf(LOOK) + 1] || 'a'; });
 window.__dbg = { get creatures() { return creatures; }, life: { mk, pose, drawItems, drawLife, lifeStep, spawn, lifeFeat, mkPath, SHAPE, KP, riverX, waterAt, lakeAt, lakeR }, lakes: n => { const o = []; for (let k = 1; k <= n; k++) for (let m = 0; m < 2; m++) { const L = lakeOf(k, m); o.push(L ? [k, m, Math.round(L.x), Math.round(L.y), Math.round(L.r)] : null); } return o; }, set look(v) { LOOK = v; }, get PX() { return PX; }, get H() { return H; }, get W() { return W; }, step, render, get tools() { return tools; }, get features() { return features; }, get zones() { return zones; }, get scroll() { return scroll; }, get vel() { return vel; },
-  grabAt: (x, y) => { const t = hitTool(x, y); return t && t.type; }, get sel() { return sel; }, reseed, startFilm, endFilm, get film() { return film; }, get rec() { return REC; }, recDur, filmCan, recPick, recTier, mux, recFrame, get perf() { return PERF; }, get btns() { return btns; }, get seed() { return SEED; }, choose(type, pot) { sel = tools.find(t => t.type === type) || null; if (sel && pot !== undefined) sel.pot = pot; return !!sel; }, get pots() { return pots; }, get shapes() { return shapes; }, get pend() { return pend; }, get held() { return held; },
+  grabAt: (x, y) => { const t = hitTool(x, y); return t && t.type; }, get sel() { return sel; }, reseed, startFilm, endFilm, get film() { return film; }, get rec() { return REC; }, recDur, filmCan, recPick, recTier, mux, recFrame, get perf() { return PERF; }, filmWords, get btns() { return btns; }, get seed() { return SEED; }, choose(type, pot) { sel = tools.find(t => t.type === type) || null; if (sel && pot !== undefined) sel.pot = pot; return !!sel; }, get pots() { return pots; }, get shapes() { return shapes; }, get pend() { return pend; }, get held() { return held; },
   stats() { const live = features.filter(f => !f.dead), open = live.filter(f => !f.done);
     return { t: +T.toFixed(1), vel: +vel.toFixed(1), busy: tools.filter(t => t.mode !== 'idle').length + '/' + tools.length, modes: tools.map(t => t.type + ':' + t.mode).join(' '), feats: live.length, open: open.length,
       queue: (() => { const q = {}; for (const f of open) for (const st of f.stages) if (!st.done && (f.user || (f.bb[1] + f.bb[3]) / 2 + scroll >= st.band * H)) q[st.tool] = (q[st.tool] || 0) + Math.round(st.strokes.reduce((a, b) => a + b.len + 40, 0)); return q; })(),
