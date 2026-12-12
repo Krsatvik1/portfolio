@@ -1,0 +1,1706 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex"><link rel="icon" href="data:,"><meta name="theme-color" content="#f6f2e8"><title>draw along</title>
+<style>
+html,body{margin:0;height:100%;background:#f6f2e8;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;touch-action:none;cursor:default}
+canvas.over{cursor:pointer}canvas.sheet,canvas.held{cursor:crosshair}
+#film{position:fixed;inset:0;z-index:2;background:#2f2b28;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));box-sizing:border-box;touch-action:none}
+#film[hidden]{display:none}
+#pv,#pi{display:block;min-height:0;flex:0 1 auto;max-width:100%;max-height:calc(100% - 66px);border-radius:5px;box-shadow:0 8px 30px rgba(0,0,0,.45);background:#f6f2e8}
+#film.pic #pv,#film.vid #pi{display:none}
+#fb{display:flex;align-items:center;justify-content:center;gap:26px;height:48px;flex:none}
+#fb button{all:unset;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 50% 52%,#f7f3ea 0 62%,transparent 63%),linear-gradient(135deg,#fdfaf3,#b9b2a3);box-shadow:3px 5px 8px rgba(0,0,0,.4);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#fb svg{width:22px;height:22px;fill:none;stroke:#26272c;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#film.share .dn,#film.save .up{display:none}
+</style></head><body><canvas id="c"></canvas><i id="sa" style="position:fixed;left:0;bottom:0;width:0;height:env(safe-area-inset-bottom,0px)"></i>
+<div id="film" hidden><video id="pv" playsinline muted loop autoplay></video><img id="pi" alt=""><div id="fb"><button id="fx" aria-label="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button id="fs" aria-label="share"><svg viewBox="0 0 24 24"><path class="up" d="M12 15V4M7.5 8.2L12 3.8l4.5 4.4"/><path class="dn" d="M12 4v11M7.5 10.8L12 15.2l4.5-4.4"/><path d="M5 13.5V20h14v-6.5"/></svg></button></div></div>
+<script>
+'use strict';
+/* draw along: a blank sheet of paper feeds down the screen. Nothing is on it until a tool puts it there. A set of
+   tools (soft pencil, a wide and a round brush, a fat marker, a wax crayon, coloured pencils, a fine pen, a brush pen)
+   draws a top-down countryside onto it, one stroke at a time, each leaving its own kind of mark. The land is decided by
+   noise as the paper arrives (rivers, lanes, fields, woods, hills, farms), and work is handed out by how far down the
+   sheet a thing has travelled: pencil first near the top, then washes, then wax and marker, then pens. So the top of
+   the sheet is always blank and the foot is always finished. Tap a tool to choose it, tap a pot to load it, and draw
+   anywhere: the tool comes to your hand. The others answer what you drew, read as a touch, a line or a place, and land
+   that is not drawn yet is planned around it. No AI anywhere. */
+const Q = new URLSearchParams(location.search);
+const cv = document.getElementById('c'), cx = cv.getContext('2d');
+let SEED = Q.has('seed') ? +Q.get('seed') : (Math.random() * 1e9) | 0;
+
+/* ---------- numbers ---------- */
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+function h3(i, j, k) {
+  let x = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263) ^ Math.imul(k | 0, 1274126177) ^ SEED;
+  x = Math.imul(x ^ (x >>> 13), 1103515245); x ^= x >>> 16; x = Math.imul(x, 2246822519); x ^= x >>> 13;
+  return (x >>> 0) / 4294967296;
+}
+function vnoise(x, y, k) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = h3(xi, yi, k), b = h3(xi + 1, yi, k), c = h3(xi, yi + 1, k), d = h3(xi + 1, yi + 1, k);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function fbm(x, y, k = 0, o = 4) { let s = 0, a = .5, f = 1, n = 0; for (let i = 0; i < o; i++) { s += a * vnoise(x * f, y * f, k + i * 17); n += a; a *= .5; f *= 2.03; } return s / n; }
+const Z = v => (v - .5) / .11;
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+/* ---------- colour ---------- */
+const PAL = {
+  graphite: '#5a5651', ink: '#26272c',
+  water: '#6fabca', deep: '#3b7ba4',
+  leaf: '#5c8a4a', leaf2: '#86a650', leafDark: '#3a6142', moss: '#a9bd6a', meadow: '#c3d28a',
+  wheat: '#e0bb4e', ochre: '#cf9634', sienna: '#bd6b3f', olive: '#93a04f', umber: '#8b6645', straw: '#ead7a0',
+  roof: '#cc563f', roof2: '#de8a45', slate: '#72808c',
+  road: '#dcbd86', sand: '#e6d3a3', deck: '#f1e7d0',
+  poppy: '#d9463c', butter: '#edc23b', violet: '#a66aa8',
+  shade: '#6c757b', rock: '#9c978d', treeShade: '#56695f',
+};
+const KIND = { water: 'water', deep: 'water', leaf: 'green', leaf2: 'green', leafDark: 'green', moss: 'green', meadow: 'green', treeShade: 'green',
+  wheat: 'field', ochre: 'field', sienna: 'field', olive: 'field', umber: 'field', straw: 'field', sand: 'field', butter: 'field', violet: 'field', shade: 'field', rock: 'field',
+  roof: 'roof', roof2: 'roof', slate: 'roof', poppy: 'roof', road: 'road', deck: 'road', graphite: 'road', ink: 'fence' };
+const rgbOf = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const hexOf = c => '#' + c.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
+const shade = (h, k) => hexOf(rgbOf(h).map(v => v * k));
+const tint = (h, k) => hexOf(rgbOf(h).map(v => v + (255 - v) * k));
+const KCACHE = new Map();
+function kindOfCol(col) {
+  if (KCACHE.has(col)) return KCACHE.get(col);
+  let best = 'wheat', bd = Infinity; const c = rgbOf(col);
+  for (const [k, h] of Object.entries(PAL)) { const d = rgbOf(h).reduce((s, v, i) => s + (v - c[i]) ** 2, 0); if (d < bd) { bd = d; best = k; } }
+  KCACHE.set(col, KIND[best]); return KIND[best];
+}
+
+/* ---------- geometry ---------- */
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+function centroid(p) { let x = 0, y = 0; for (const q of p) { x += q[0]; y += q[1]; } return [x / p.length, y / p.length]; }
+function inset(p, d) { const c = centroid(p); return p.map(q => { const l = dist(q, c) || 1, k = Math.min(d, l * .8) / l; return [q[0] + (c[0] - q[0]) * k, q[1] + (c[1] - q[1]) * k]; }); }
+function scaleAbout(p, c, k) { return p.map(q => [c[0] + (q[0] - c[0]) * k, c[1] + (q[1] - c[1]) * k]); }
+function pip(p, x, y) { let o = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) o = !o; } return o; }
+function halfClip(p, nx, ny, c) {
+  const o = [], f = q => q[0] * nx + q[1] * ny - c;
+  for (let i = 0; i < p.length; i++) {
+    const a = p[i], b = p[(i + 1) % p.length], fa = f(a), fb = f(b);
+    if (fa >= 0) o.push(a);
+    if ((fa >= 0) !== (fb >= 0)) { const t = fa / (fa - fb); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+  }
+  return o;
+}
+function closed(p, start, over) { const n = p.length, o = []; for (let i = 0; i <= n + over; i++) o.push(p[(start + i) % n]); return o; }
+function polyLen(p) { let l = 0; for (let i = 1; i < p.length; i++) l += dist(p[i - 1], p[i]); return l; }
+function resample(p, step) {
+  if (p.length < 2) return p.slice();
+  const o = [p[0]]; let acc = 0;
+  for (let i = 1; i < p.length; i++) {
+    let a = p[i - 1]; const b = p[i]; let seg = dist(a, b);
+    while (acc + seg >= step) { const t = (step - acc) / seg; a = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; o.push(a); seg = dist(a, b); acc = 0; }
+    acc += seg;
+  }
+  if (dist(o[o.length - 1], p[p.length - 1]) > step * .3) o.push(p[p.length - 1]);
+  return o;
+}
+function smooth(p, n = 2) { let q = p; for (let k = 0; k < n; k++) q = q.map((v, i) => i === 0 || i === q.length - 1 ? v : [(q[i - 1][0] + 2 * v[0] + q[i + 1][0]) / 4, (q[i - 1][1] + 2 * v[1] + q[i + 1][1]) / 4]); return q; }
+function normals(p) { return p.map((v, i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)]; const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; }); }
+function offset(p, d) { const n = normals(p); return p.map((v, i) => [v[0] + n[i][0] * d, v[1] + n[i][1] * d]); }
+function scanFill(poly, ang, sp) {
+  const c = Math.cos(-ang), s = Math.sin(-ang), P = poly.map(([x, y]) => [x * c - y * s, x * s + y * c]);
+  let y0 = Infinity, y1 = -Infinity; for (const p of P) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  const o = []; let flip = false;
+  for (let y = y0 + sp * .5; y < y1; y += sp) {
+    let a = Infinity, b = -Infinity;
+    for (let k = 0; k < P.length; k++) { const p = P[k], q = P[(k + 1) % P.length]; if ((p[1] <= y) !== (q[1] <= y)) { const x = p[0] + (y - p[1]) / (q[1] - p[1]) * (q[0] - p[0]); a = Math.min(a, x); b = Math.max(b, x); } }
+    if (a > b) continue;
+    if (flip) o.push([b, y], [a, y]); else o.push([a, y], [b, y]); flip = !flip;
+  }
+  const ci = Math.cos(ang), si = Math.sin(ang);
+  return o.map(([x, y]) => [x * ci - y * si, x * si + y * ci]);
+}
+function loop(x, y, r, turns, a0, wob, id) { const o = [], n = Math.ceil(turns * 14); for (let i = 0; i <= n; i++) { const a = a0 + i / n * turns * Math.PI * 2, rr = r * (1 + wob * (vnoise(i * .7, id, 3) - .5)); o.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]); } return o; }
+function spiral(x, y, r, a0) { const o = []; for (let i = 0; i <= 16; i++) { const t = i / 16, a = a0 + t * Math.PI * 3.6, rr = r * (.15 + .85 * Math.sqrt(t)); o.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]); } return o; }
+function scallop(p, amp, per) { const q = resample(p, per / 6), n = normals(q); return q.map((v, i) => { const k = Math.abs(Math.sin(i / 6 * Math.PI)); return [v[0] + n[i][0] * amp * k, v[1] + n[i][1] * amp * k]; }); }
+function zigBand(p, a, b, per) { const q = resample(p, per / 2), n = normals(q); return q.map((v, i) => { const d = i % 2 ? b : a; return [v[0] + n[i][0] * d, v[1] + n[i][1] * d]; }); }
+function pieces(p, keep, minLen = 6) { const o = []; let cur = []; for (const v of p) { if (keep(v)) cur.push(v); else { if (cur.length > 1 && polyLen(cur) > minLen) o.push(cur); cur = []; } } if (cur.length > 1 && polyLen(cur) > minLen) o.push(cur); return o; }
+function dashes(p, on, off, id) { const q = resample(p, 2), o = []; let i = 0, k = 0; while (i < q.length - 1) { const a = Math.round((on * (.7 + .6 * h3(k, id, 4))) / 2), b = Math.round((off * (.6 + .8 * h3(k, id, 5))) / 2); const seg = q.slice(i, i + a + 1); if (seg.length > 1) o.push(seg); i += a + b; k++; } return o; }
+function rectPts(x, y, w, h, a) { const c = Math.cos(a), s = Math.sin(a); return [[-w, -h], [w, -h], [w, h], [-w, h]].map(([u, v]) => [x + (u * c - v * s) / 2, y + (u * s + v * c) / 2]); }
+function blob(x, y, r, turns, a0, wob, id) { const o = [], n = Math.max(14, Math.ceil(turns * 6.283 * r / 6)); for (let i = 0; i <= n; i++) { const a = a0 + i / n * turns * 6.283, rr = r * (1 + wob * 2 * (fbm(Math.cos(a) * 1.3 + 7, Math.sin(a) * 1.3 + 7, id, 2) - .5)); o.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]); } return o; }
+
+function scanLines(poly, ang, sp, ph = .5) {
+  const c = Math.cos(-ang), s = Math.sin(-ang), P = poly.map(([x, y]) => [x * c - y * s, x * s + y * c]);
+  let y0 = Infinity, y1 = -Infinity; for (const p of P) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  const o = [], ci = Math.cos(ang), si = Math.sin(ang), back = (x, y) => [x * ci - y * si, x * si + y * ci]; let flip = false;
+  for (let y = y0 + sp * ph; y < y1; y += sp) {
+    let a = Infinity, b = -Infinity;
+    for (let k = 0; k < P.length; k++) { const p = P[k], q = P[(k + 1) % P.length]; if ((p[1] <= y) !== (q[1] <= y)) { const x = p[0] + (y - p[1]) / (q[1] - p[1]) * (q[0] - p[0]); a = Math.min(a, x); b = Math.max(b, x); } }
+    if (b - a < 5) continue;
+    o.push(flip ? [back(b, y), back(a, y)] : [back(a, y), back(b, y)]); flip = !flip;
+  }
+  return o;
+}
+/* a hand's wobble: the line is resampled and pushed off its course by slow noise */
+function hand(p, amp, id, step = 6) { const q = resample(p, step), n = normals(q); return q.map((v, i) => { const k = amp * 2 * (vnoise(i * .31, id * .713 + 3, 9) - .5); return [v[0] + n[i][0] * k, v[1] + n[i][1] * k]; }); }
+function chop(p, maxLen, lap = 1) { const q = resample(p, 4), n = Math.max(2, Math.round(maxLen / 4)), o = []; for (let i = 0; i < q.length - 1; i += n) { const seg = q.slice(i, i + n + 1 + lap); if (seg.length > 1) o.push(seg); } return o; }
+function arc(x, y, r, a0, a1, wob, id) { const o = [], n = Math.max(4, Math.ceil(Math.abs(a1 - a0) * r / 3)); for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, rr = r * (1 + wob * (vnoise(i * .6, id, 13) - .5)); o.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]); } return o; }
+/* a crayon's scribble: back and forth across a disc */
+function scribble(x, y, r, a0, R, n = 6) {
+  const c = Math.cos(a0), s = Math.sin(a0), o = [];
+  for (let i = 0; i <= n; i++) { const t = -1 + 2 * i / n, half = Math.sqrt(Math.max(.04, 1 - t * t)) * r * (.75 + .35 * R()), v = i % 2 ? half : -half, u = t * r * .92; o.push([x + u * c - v * s, y + u * s + v * c]); }
+  return smooth(resample(o, 3), 1);
+}
+function bbOf(P) { let b = [Infinity, Infinity, -Infinity, -Infinity]; for (const p of P) b = [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])]; return b; }
+
+/* ---------- state ---------- */
+const TILE = 512, CW = 128, CH = 118, V0 = 9.5;
+const SPEED = { pencil: 760, pen: 520, bpen: 480, cpencil: 900, brushW: 460, brushR: 460, marker: 480, crayon: 700 };
+let film = null, FIRST = 0, creatures = [], LQ = [], cid = 1, REGO = null, LAKES = new Map(), RG = 'farm';
+let W, H, SW, PX, DPR, SPR, NR, scroll, tiles, features, tools, toolSet, zones, nextRow, held, fid, last, paperPat, grainPat, vel, T, wet, TEX = {}, TEXDPR = 0;
+
+/* ---------- textures: paper, grain, the tooth of the paper, pigment settling, and the shape each tool leaves ---------- */
+/* a noise that tiles over P px, so nothing has seams */
+function fbmT(x, y, s, k, P = 512) { const f = (u, v) => fbm(u / s, v / s, k, 3), u = x / P, v = y / P;
+  return lerp(lerp(f(x, y), f(x - P, y), u), lerp(f(x, y - P), f(x - P, y - P), u), v); }
+const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function pix(S, fn) {
+  const c = document.createElement('canvas'); c.width = S[0]; c.height = S[1]; const g = c.getContext('2d'), im = g.createImageData(S[0], S[1]), d = im.data;
+  for (let y = 0; y < S[1]; y++) for (let x = 0; x < S[0]; x++) { const v = fn(x, y), o = (y * S[0] + x) * 4; d[o] = v[0]; d[o + 1] = v[1]; d[o + 2] = v[2]; d[o + 3] = v[3]; }
+  g.putImageData(im, 0, 0); return c;
+}
+let PAPER, GRAIN;
+function makePaper() {
+  return pix([512, 512], (x, y) => { const m = .972 + .03 * (fbmT(x, y, 80, 3) - .5) * 2 + .02 * (fbmT(x, y, 7, 8) - .5) * 2 + .014 * (h3(x, y, 77) - .5); return [247 * m, 243 * m, 233 * m, 255]; });
+}
+function makeGrain() {
+  return pix([256, 256], (x, y) => { const n = h3(x, y, 91), f = vnoise(x / 3, y / 1.2, 93) * vnoise(x / 1.1, y / 4, 94), v = 255 - 20 * n * n - 18 * f * f; return [v, v, v, 255]; });
+}
+/* what the paper refuses: 'tooth' is the fine pits wax skips over; 'gran' is the slow blotching of a drying wash */
+function makeTex(kind, sc) {
+  const S = 256;
+  if (kind === 'tooth') return pix([S, S], (x, y) => { const n = .72 * fbmT(x, y, 2.3 * sc, 201, S) + .28 * h3(x, y, 202); return [0, 0, 0, 255 * ss(.455, .56, n)]; });
+  return pix([S, S], (x, y) => { const v = fbmT(x, y, 30 * sc, 203, S), f = fbmT(x, y, 2.6 * sc, 204, S); return [0, 0, 0, 255 * clamp(.6 * ss(.42, .66, v) + .5 * ss(.5, .68, f), 0, 1)]; });
+}
+const MASK = {};
+function makeMask(kind) {
+  if (kind === 'flat') return pix([96, 34], (x, y) => {
+    const u = (x + .5) / 96 * 2 - 1, v = (y + .5) / 34 * 2 - 1, r = Math.abs(u) ** 3.4 + Math.abs(v) ** 2.2, thr = 1 + .4 * (vnoise(x * .16, y * .4, 61) - .5);
+    const bristle = ss(.2, .44, vnoise(x * .55, .5, 62) * .7 + .3 * vnoise(x * 1.6, y * .08, 67));
+    return [255, 255, 255, 255 * ss(thr, thr - .16, r) * (.42 + .58 * bristle)]; });
+  if (kind === 'round') return pix([64, 64], (x, y) => {
+    const r = Math.hypot((x + .5) / 32 - 1, (y + .5) / 32 - 1), thr = .86 + .3 * (fbm(x * .08, y * .08, 64, 2) - .5);
+    return [255, 255, 255, 255 * ss(thr, thr - .14, r) * (.78 + .22 * vnoise(x * .3, y * .3, 65))]; });
+  if (kind === 'nib') return pix([64, 22], (x, y) => {
+    const u = (x + .5) / 32 - 1, v = (y + .5) / 11 - 1, r = Math.abs(u) ** 7 + Math.abs(v) ** 4, thr = 1 + .1 * (vnoise(x * .3, y * .3, 68) - .5);
+    return [255, 255, 255, 255 * ss(thr, thr - .12, r)]; });
+  return pix([32, 32], (x, y) => { /* wax */
+    const r = Math.hypot((x + .5) / 16 - 1, (y + .5) / 16 - 1), thr = .84 + .34 * (fbm(x * .2, y * .2, 69, 2) - .5);
+    return [255, 255, 255, 255 * ss(thr, thr - .2, r) * (.8 + .2 * h3(x, y, 70))]; });
+}
+const STAMPS = new Map();
+function stamp(kind, col, variant) {
+  const key = kind + col + variant; let s = STAMPS.get(key); if (s) return s;
+  const m = MASK[kind] || (MASK[kind] = makeMask(kind));
+  s = document.createElement('canvas'); s.width = m.width; s.height = m.height; const g = s.getContext('2d');
+  g.drawImage(m, 0, 0); g.globalCompositeOperation = 'source-in';
+  g.fillStyle = variant === 0 ? col : variant === 1 ? tint(col, .12) : shade(col, .9); g.fillRect(0, 0, s.width, s.height);
+  if (STAMPS.size > 400) STAMPS.clear();
+  STAMPS.set(key, s); return s;
+}
+
+/* ---------- tiles: the sheet, kept in slabs that are made as they come in at the top and dropped at the foot ---------- */
+function tileAt(k) {
+  let t = tiles.get(k); if (t) return t;
+  const c = document.createElement('canvas'); c.width = Math.ceil(W * DPR); c.height = Math.ceil((TILE + 3) * DPR); const g = c.getContext('2d');
+  const off = ((k * TILE * DPR) % 512 + 512) % 512;
+  g.save(); g.translate(0, -off); g.fillStyle = paperPat; g.fillRect(0, off, c.width, c.height); g.restore();
+  t = { k, y0: k * TILE, c, g }; tiles.set(k, t); return t;
+}
+function onTiles(y0, y1, fn) {
+  for (const t of tiles.values()) {
+    if (t.y0 > y1 || t.y0 + TILE + 3 < y0) continue;
+    const g = t.g; g.save(); g.setTransform(DPR, 0, 0, DPR, 0, -t.y0 * DPR); fn(g, t); g.restore();
+  }
+}
+
+/* ---------- strokes ----------
+   Thin tools (pencil, pens, coloured pencil) mark the sheet directly, a little at a time, so pressure builds up.
+   Wet and waxy tools (the two brushes, the marker, the crayon) lay each stroke into its own small buffer first. That
+   keeps one stroke one even layer however slowly it is drawn, lets a second stroke darken the first where they lap, and
+   lets the paper take its share out (tooth for wax, blotching and a dried edge for a wash) when the stroke is set down. */
+let sid = 1;
+const DEF = {
+  pencil:  { tool: 'pencil',  w: 1.25, a: .5,  col: PAL.graphite, band: .11 },
+  wash:    { tool: 'brushW',  w: 30,   a: .5,  band: .17, buf: 'flat',  tex: 'gran',  texA: .34, edge: .2 },
+  round:   { tool: 'brushR',  w: 9,    a: .58, band: .22, buf: 'round', tex: 'gran',  texA: .3,  edge: .22 },
+  marker:  { tool: 'marker',  w: 12,   a: .8,  band: .33, buf: 'nib',   tex: 'gran',  texA: .1 },
+  crayon:  { tool: 'crayon',  w: 7,    a: .9,  band: .28, buf: 'wax',   tex: 'tooth', texA: .78 },
+  cpencil: { tool: 'cpencil', w: 1.7,  a: .58, band: .38 },
+  bpen:    { tool: 'bpen',    w: 3.2,  a: .92, col: PAL.ink, band: .44 },
+  pen:     { tool: 'pen',     w: 1.05, a: .88, col: PAL.ink, band: .48 },
+  life:    { tool: 'pencil',  w: 1,    a: .9,  col: PAL.ink, band: .5 },
+};
+const ORDER = ['pencil', 'wash', 'round', 'marker', 'crayon', 'cpencil', 'bpen', 'pen', 'life'];
+const FALLBACK = { brushR: 'brushW', bpen: 'pen', brushW: 'brushR', marker: 'brushW', crayon: 'cpencil' };
+function S(style, pts, o = {}) {
+  const d = DEF[style];
+  const st = { id: sid++, style, pts, col: o.col || d.col || '#888', w: o.w ?? d.w, a: o.a ?? d.a, texA: o.texA ?? d.texA, nib: o.nib ?? -.62, skew: o.skew || 0, dry: o.dry ?? .45, opq: !!o.opq, anchor: o.anchor || null, cum: null, len: 0, live: false, buf: null };
+  prep(st); return st;
+}
+function prep(st) { st.cum = [0]; for (let i = 1; i < st.pts.length; i++) st.cum.push(st.cum[i - 1] + dist(st.pts[i - 1], st.pts[i])); st.len = st.cum[st.cum.length - 1] || 0; }
+function at(st, d) {
+  const c = st.cum, p = st.pts; if (p.length === 1) return p[0];
+  d = clamp(d, 0, st.len); let lo = 0, hi = c.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (c[m] <= d) lo = m; else hi = m; }
+  const t = (d - c[lo]) / ((c[hi] - c[lo]) || 1); return [p[lo][0] + (p[hi][0] - p[lo][0]) * t, p[lo][1] + (p[hi][1] - p[lo][1]) * t];
+}
+/* buffers */
+const POOL = [], SC = [0, 1, 2].map(() => { const c = document.createElement('canvas'); c.width = c.height = 256; return { c, g: c.getContext('2d') }; });
+function getCanvas(w, h) {
+  for (let i = 0; i < POOL.length; i++) { const c = POOL[i]; if (c.width >= w && c.height >= h && c.width * c.height < w * h * 5 + 70000) { POOL.splice(i, 1); return c; } }
+  const c = document.createElement('canvas'); c.width = Math.ceil(w / 128) * 128; c.height = Math.ceil(h / 128) * 128; return c;
+}
+function freeCanvas(c) { if (POOL.length < 14) POOL.push(c); else c.width = c.height = 0; }
+function beginBuf(st, bb) {
+  const x0 = Math.floor(bb[0] * DPR), y0 = Math.floor(bb[1] * DPR), w = Math.ceil(bb[2] * DPR) - x0 + 1, h = Math.ceil(bb[3] * DPR) - y0 + 1;
+  const c = getCanvas(w, h), g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, c.width, c.height);
+  st.buf = { c, g, x0, y0, w, h, bb }; wet.add(st);
+}
+function fit(s, w, h) { if (s.c.width < w || s.c.height < h) { s.c.width = Math.max(s.c.width, Math.ceil(w / 128) * 128); s.c.height = Math.max(s.c.height, Math.ceil(h / 128) * 128); } const g = s.g; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); return g; }
+/* the stroke as the paper takes it: the buffer, less what the tooth or the drying refuses */
+function develop(st) {
+  const b = st.buf, D = DEF[st.style], g = fit(SC[0], b.w, b.h);
+  g.drawImage(b.c, 0, 0, b.w, b.h, 0, 0, b.w, b.h);
+  if (D.tex && st.texA > 0) {
+    const ox = ((b.x0 % 256) + 256) % 256, oy = ((b.y0 % 256) + 256) % 256;
+    g.globalCompositeOperation = 'destination-out'; g.globalAlpha = st.texA; g.fillStyle = TEX[D.tex]; g.translate(-ox, -oy); g.fillRect(ox, oy, b.w, b.h); g.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  return SC[0].c;
+}
+/* the darker rim a wash dries to: the stroke less itself pulled in a little */
+function rim(st) {
+  const b = st.buf, e = Math.max(1, Math.round(1.3 * DPR)), g1 = fit(SC[1], b.w, b.h), g2 = fit(SC[2], b.w, b.h);
+  g1.drawImage(b.c, 0, 0, b.w, b.h, 0, 0, b.w, b.h); g1.globalCompositeOperation = 'destination-in';
+  for (const [dx, dy] of [[e, 0], [-e, 0], [0, e], [0, -e]]) g1.drawImage(b.c, 0, 0, b.w, b.h, dx, dy, b.w, b.h);
+  g2.drawImage(b.c, 0, 0, b.w, b.h, 0, 0, b.w, b.h); g2.globalCompositeOperation = 'destination-out'; g2.drawImage(SC[1].c, 0, 0, b.w, b.h, 0, 0, b.w, b.h);
+  return SC[2].c;
+}
+function commit(st) {
+  const b = st.buf; if (!b) return; const D = DEF[st.style];
+  const put = (img, a) => { for (const t of tiles.values()) { const ty = t.y0 * DPR; if (ty > b.y0 + b.h || ty + t.c.height < b.y0) continue;
+    const g = t.g; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = st.opq ? 'source-over' : 'multiply'; g.globalAlpha = a; g.drawImage(img, 0, 0, b.w, b.h, b.x0, b.y0 - ty, b.w, b.h); g.restore(); } };
+  put(develop(st), st.a);
+  if (D.edge && !st.opq) put(rim(st), D.edge);
+  freeCanvas(b.c); st.buf = null; wet.delete(st);
+}
+function renderPiece(st, d0, d1) {
+  if (st.style === 'life') { if (st.cre) st.cre.prog[st.ci] = st.len > 0 ? Math.min(1, d1 / st.len) : 1; return; } /* what lives is not put into the paper: the tool brings it out part by part */
+  if (d1 <= d0 && !(d0 === 0 && d1 === 0)) return;
+  if (DEF[st.style].buf) {
+    if (st.live) { const p = at(st, d1), b = st.buf, m = st.w; if (!b || p[0] < b.bb[0] + m || p[0] > b.bb[2] - m || p[1] < b.bb[1] + m || p[1] > b.bb[3] - m) { if (b) commit(st); beginBuf(st, [p[0] - 210, p[1] - 210, p[0] + 210, p[1] + 210]); } }
+    else if (!st.buf) { const pad = st.w * .8 + 4, bb = bbOf(st.pts); beginBuf(st, [bb[0] - pad, bb[1] - pad, bb[2] + pad, bb[3] + pad]); }
+    stampInto(st, d0, d1); return;
+  }
+  const a = at(st, d0), b = at(st, d1), pad = 6 + (d1 - d0);
+  onTiles(Math.min(a[1], b[1]) - pad, Math.max(a[1], b[1]) + pad, g => drawPiece(g, st, d0, d1));
+}
+function stampInto(st, d0, d1) {
+  const b = st.buf, g = b.g, kind = DEF[st.style].buf, sp = kind === 'flat' ? 2.4 : kind === 'nib' ? 1.6 : Math.max(1, st.w * .16);
+  g.setTransform(DPR, 0, 0, DPR, -b.x0, -b.y0);
+  for (let k = d0 === 0 ? 0 : Math.floor(d0 / sp) + 1; k * sp <= d1 + 1e-6; k++) {
+    const d = k * sp, p = at(st, d), q0 = at(st, d - 3), q1 = at(st, d + 3);
+    let ang = Math.atan2(q1[1] - q0[1], q1[0] - q0[0]), w, h, al = 1, jx = 0, jy = 0;
+    const v = vnoise(d / 38, st.id * .37, 71), s = stamp(kind, st.col, v < .36 ? 2 : v > .64 ? 1 : 0);
+    const tap = st.live ? Math.min(1, (d + 2) / 9) : Math.min(1, (d + 2) / 9, (st.len - d + 2) / 9);
+    if (kind === 'flat') { w = st.w * (.86 + .14 * tap); h = st.w * .4; ang += Math.PI / 2 + st.skew; const u = st.live ? ((d % 300) / 300) : d / (st.len || 1); al = u < .6 ? 1 : lerp(1, st.dry, (u - .6) / .4); }
+    else if (kind === 'round') { w = h = st.w * (.5 + .5 * tap) * (.88 + .24 * h3(k, st.id, 72)); ang = h3(k, st.id, 73) * 6.28; }
+    else if (kind === 'nib') { w = st.w; h = st.w * .36; ang = st.nib; }
+    else { w = h = st.w * (.85 + .3 * h3(k, st.id, 72)); ang = h3(k, st.id, 73) * 6.28; al = .7 + .3 * tap; jx = (h3(k, st.id, 76) - .5) * 1.2; jy = (h3(k, st.id, 77) - .5) * 1.2; }
+    g.globalAlpha = al; g.translate(p[0] + jx, p[1] + jy); g.rotate(ang); g.drawImage(s, -w / 2, -h / 2, w, h); g.rotate(-ang); g.translate(-p[0] - jx, -p[1] - jy);
+  }
+}
+function drawPiece(g, st, d0, d1) {
+  const step = 3, pts = [at(st, d0)], ds = [d0], kind = st.style;
+  for (let d = (Math.floor(d0 / step) + 1) * step; d < d1; d += step) { pts.push(at(st, d)); ds.push(d); }
+  pts.push(at(st, d1)); ds.push(d1);
+  g.lineCap = kind === 'pencil' || kind === 'cpencil' ? 'butt' : 'round'; g.lineJoin = 'round'; g.strokeStyle = st.col; g.globalCompositeOperation = 'multiply';
+  if (pts.length === 2 && d1 - d0 < .01) { g.globalAlpha = st.a; g.fillStyle = st.col; g.beginPath(); g.arc(pts[0][0], pts[0][1], st.w * .5, 0, 6.3); g.fill(); return; }
+  for (let i = 1; i < pts.length; i++) {
+    const d = ds[i], tap = st.live ? Math.min(1, d / 10) : Math.min(1, d / 10, (st.len - d) / 10);
+    if (kind === 'pen') { g.globalAlpha = st.a; g.lineWidth = st.w * (.7 + .3 * tap + .18 * (vnoise(d / 26, st.id, 75) - .5)); }
+    else if (kind === 'bpen') { const sw = st.live ? Math.min(1, d / 16) : Math.sin(Math.PI * clamp(d / (st.len || 1), .04, .96)) ** .6; g.globalAlpha = st.a; g.lineWidth = Math.max(.7, st.w * (.22 + .78 * sw) * (.82 + .4 * vnoise(d / 22, st.id, 75))); }
+    else { const pr = vnoise(d / 30, st.id * .71, 74); g.globalAlpha = st.a * (.6 + .55 * pr) * (.5 + .5 * tap); g.lineWidth = st.w * (.7 + .55 * pr) * (.8 + .2 * tap); }
+    g.beginPath(); g.moveTo(pts[i - 1][0], pts[i - 1][1]); g.lineTo(pts[i][0], pts[i][1]); g.stroke();
+    if (kind === 'pencil' || kind === 'cpencil') { g.globalAlpha *= .4; g.lineWidth *= .75; g.beginPath(); g.moveTo(pts[i - 1][0] + .7, pts[i - 1][1] - .5); g.lineTo(pts[i][0] + .7, pts[i][1] - .5); g.stroke(); }
+  }
+}
+
+/* ---------- the land: noise decides what is where; every thing is a handful of strokes for the tools ---------- */
+function riverX(k, y) { const lane = W * (k + .5) / NR, amp = W / NR * .5 - 34; return lane + amp * clamp((fbm(y / 620, k * 31.7 + 5, 3, 3) - .5) * 3.4, -1, 1); }
+function riverW(k, y) { return 26 + 22 * fbm(y / 260, k * 9.1 + 2, 4, 2); }
+function vroadX(y) { const r = riverX(0, y), side = Math.tanh((W * .5 - r) / 40); return clamp(r + side * (W / NR * .3 + 30 * (fbm(y / 300, 71, 8, 2) - .5)), 20, W - 20); }
+const hasH = j => h3(j, 3, 55) < .2;
+function hroadY(j, x) { return j * CH + CH * .5 + 34 * (fbm(x / 210, j * 3.3, 12, 2) - .5) * 2; }
+const hSide = j => W < 600 ? (h3(j, 4, 55) < .5 ? 0 : h3(j, 5, 55) < .5 ? 1 : -1) : (h3(j, 5, 55) < .5 ? 1 : -1);
+const onH = (j, x) => { const sd = hSide(j); return !sd || (x - vroadX(hroadY(j, x))) * sd > -6; };
+function zoneHit(z, x, y, m) {
+  if (x < z.bb[0] - z.r - m || x > z.bb[2] + z.r + m || y < z.bb[1] - z.r - m || y > z.bb[3] + z.r + m) return false;
+  const p = z.pts, rr = (z.r + m) ** 2;
+  for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy || 1, t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / l, 0, 1); if ((a[0] + dx * t - x) ** 2 + (a[1] + dy * t - y) ** 2 < rr) return true; }
+  return false;
+}
+function zonesClear(x, y, m = 0) { for (const z of zones) if (zoneHit(z, x, y, m)) return false; return true; }
+function riverAt(x, y, m = 0) { for (let k = 0; k < NR; k++) if (Math.abs(x - riverX(k, y)) < riverW(k, y) / 2 + m) return true; return false; }
+function waterAt(x, y, m = 0) {
+  if (riverAt(x, y, m) || lakeAt(x, y, m)) return true;
+  for (const z of zones) if (z.kind === 'water' && zoneHit(z, x, y, m)) return true;
+  return false;
+}
+function clearAt(x, y, m = 0) {
+  if (riverAt(x, y, 4 + m) || lakeAt(x, y, 4 + m)) return false;
+  if (Math.abs(x - vroadX(y)) < 7 + m) return false;
+  const j = Math.floor(y / CH); for (let q = j - 1; q <= j + 1; q++) if (hasH(q) && onH(q, x) && Math.abs(y - hroadY(q, x)) < 7 + m) return false;
+  return zonesClear(x, y, m);
+}
+function lp(i, j) { return [i * CW + (h3(i, j, 1) - .5) * CW * .55, j * CH + (h3(i, j, 2) - .5) * CH * .55]; }
+const warp = p => [p[0] + 14 * (fbm(p[0] / 55, p[1] / 55, 21, 2) - .5), p[1] + 14 * (fbm(p[0] / 55, p[1] / 55, 22, 2) - .5)];
+
+const bag = () => ({ pencil: [], wash: [], round: [], marker: [], crayon: [], cpencil: [], bpen: [], pen: [], life: [] });
+const toolOr = t => { for (let n = 0; n < 4 && !toolSet.has(t); n++) t = FALLBACK[t] || 'pencil'; return t; };
+function toolFor(style) { return toolOr(DEF[style].tool); }
+function feature(kind, B, o = {}) {
+  const stages = [];
+  for (const style of ORDER) { const list = B[style].flatMap(onSheet); if (list.length) stages.push({ style, tool: toolFor(style), tools: style === 'life' && o.tools || null, band: DEF[style].band, strokes: list, ready: false, busy: null, done: false, resume: null }); }
+  let bb = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const s of stages) for (const st of s.strokes) { const m = DEF[st.style].buf ? st.w : 3; for (const p of st.pts) { bb[0] = Math.min(bb[0], p[0] - m); bb[1] = Math.min(bb[1], p[1] - m); bb[2] = Math.max(bb[2], p[0] + m); bb[3] = Math.max(bb[3], p[1] + m); } }
+  return { id: fid++, kind, stages, user: !!o.user, fixed: !!o.fixed, deps: o.deps || null, dead: false, done: !stages.length, bb, sketch: stages.length > 0 && stages[0].style === 'pencil' };
+}
+/* nothing is drawn off the sheet: a stroke that leaves it is cut a little past the edge, one wholly outside is dropped */
+function onSheet(st) {
+  const inX = p => p[0] > -5 && p[0] < W + 5; let a = 0; for (const p of st.pts) if (inX(p)) a++;
+  if (a === st.pts.length) return [st]; if (!a) return [];
+  if (st.anchor) return inX(st.anchor) ? [st] : [];
+  return pieces(resample(st.pts, 5), inX, 5).map(q => S(st.style, q, st));
+}
+const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+const keepClear = m => v => clearAt(v[0], v[1], m);
+/* a line laid over open land: wobbled by the hand, and broken wherever water, a lane or something you drew is in the way */
+function line(B, style, pts, o = {}, m = 1) {
+  if (style === 'wash' && pts.length === 2) { /* no two laid alike: width, strength, a slight bow, the slant of the ends */
+    const k = Math.floor((o.id ?? (pts[0][0] * 3.1 + pts[0][1] * 1.7)) * 13), dx = pts[1][0] - pts[0][0], dy = pts[1][1] - pts[0][1], b = (h3(k, 3, 90) - .5) * .2;
+    o = { ...o, w: o.w * (.6 + .75 * h3(k, 1, 90)), a: o.a * (.75 + .5 * h3(k, 2, 90)), wob: 5, skew: (h3(k, 4, 90) - .5) * .7 };
+    pts = [pts[0], [pts[0][0] + dx * .5 - dy * b, pts[0][1] + dy * .5 + dx * b], pts[1]];
+  }
+  for (const pc of pieces(hand(pts, o.wob ?? 1, o.id ?? (pts[0][0] * 3.1 + pts[0][1] * 1.7), o.step ?? 6), keepClear(m), o.min ?? 6)) B[style].push(S(style, pc, o));
+}
+function dab(B, x, y, col, w, R, an) { const a = R() * 6.28, l = 1 + 2.5 * R(); B.crayon.push(S('crayon', [[x, y], [x + Math.cos(a) * l, y + Math.sin(a) * l]], { col, w, anchor: an || [x, y], texA: .55 + .25 * R() })); }
+
+const GREENS = [PAL.leaf, PAL.leaf2, PAL.leafDark, PAL.leaf, PAL.olive];
+function tree(B, x, y, r, R, o = {}) {
+  const an = [x, y], col = o.col || GREENS[Math.floor(R() * GREENS.length)], a0 = R() * 6.28, id = x * 1.3 + y * 2.1;
+  if (R() < (o.sk ?? .45)) B.pencil.push(S('pencil', loop(x, y, r, 1.1, a0, .34, id), { anchor: an, a: .3 }));
+  B.crayon.push(S('crayon', scribble(x, y, r * .84, a0, R, r > 9 ? 9 : 7), { col, w: clamp(r * .5, 3.6, 7), anchor: an, texA: .58 + .26 * R() }));
+  if (R() < (o.sh ?? .75)) B.marker.push(S('marker', arc(x + r * .16, y + r * .2, r * .86, .05, 1.65, .1, id), { col: PAL.treeShade, w: clamp(r * .5, 3.5, 6), a: .5, nib: .9, anchor: an }));
+  if (R() < .16) B.bpen.push(S('bpen', arc(x, y, r * 1.02, .1 + R() * .3, 1.5 + R() * .4, .25, id), { anchor: an, w: 1.7, a: .8 })); else B.pen.push(S('pen', arc(x, y, r * 1.0, -.5 + R() * .4, 1.9 + R() * .5, .28, id), { anchor: an, a: .6, w: .8 }));
+}
+function house(B, x, y, w, hh, a, R, o = {}) {
+  const an = [x, y], ux = Math.cos(a), uy = Math.sin(a), P = (u, v) => [x + ux * u - uy * v, y + uy * u + ux * v], rp = [P(-w / 2, -hh / 2), P(w / 2, -hh / 2), P(w / 2, hh / 2), P(-w / 2, hh / 2)];
+  B.pencil.push(S('pencil', hand(closed(rp, Math.floor(R() * 4), 1), .5, x + y, 5), { anchor: an, a: .55 }));
+  const roof = o.col || [PAL.roof, PAL.roof, PAL.roof2, PAL.slate][Math.floor(R() * 4)];
+  if (!o.noRoof) {
+    B.marker.push(S('marker', [P(-w / 2 + hh * .12 + 1, -hh / 4), P(w / 2 - hh * .12 - 1, -hh / 4)], { col: roof, w: hh * .46, nib: a + Math.PI / 2, anchor: an }));
+    for (let k = 0; k < 4; k++) { const v = hh * (.07 + .11 * k); B.cpencil.push(S('cpencil', [P(-w / 2 + 1.5, v), P(w / 2 - 1.5, v)], { col: shade(roof, .72), a: .72, anchor: an })); }
+  }
+  for (let k = 0; k < 4; k++) { const p0 = P(-w / 2 + 2 + k * (w - 3) / 3, hh / 2 + 1.2); B.cpencil.push(S('cpencil', [p0, [p0[0] + 3.4, p0[1] + 3.8]], { col: PAL.shade, a: .55, anchor: an })); }
+  B.pen.push(S('pen', hand([P(-w / 2, 0), P(w / 2, 0)], .3, x - y, 5), { anchor: an, w: .9 }), S('pen', [P(w / 2, -hh / 2 - 1), P(w / 2, hh / 2)], { anchor: an, w: .9, a: .8 }));
+  B.bpen.push(S('bpen', [P(w / 2 + .5, hh / 2 + .6), P(-w * .32, hh / 2 + .6)], { anchor: an, w: 2.2 }));
+  B.bpen.push(S('bpen', [P(w * .24, -hh * .3), P(w * .24 + 1.8, -hh * .3 + .6)], { w: 3.2, anchor: an }));
+}
+const CROPS = [PAL.wheat, PAL.wheat, PAL.ochre, PAL.sienna, PAL.olive, PAL.olive, PAL.umber];
+function outline(B, P, R, id) {
+  const n = P.length, k0 = Math.floor(R() * n), take = R() < .4 ? n + 2 : Math.floor(n * (.62 + .25 * R())), o = [];
+  for (let i = 0; i <= take; i++) o.push(P[(k0 + i) % n]);
+  line(B, 'pencil', o, { wob: 1.5, id, a: .46 }, 1);
+}
+function hedge(B, poly, R) {
+  const n = poly.length, k0 = Math.floor(R() * 4) * 4, side = []; for (let i = 0; i <= 4 + (R() < .4 ? 4 : 0); i++) side.push(poly[(k0 + i) % n]);
+  for (const p of resample(side, 9 + 3 * R())) { const x = p[0] + (R() - .5) * 3, y = p[1] + (R() - .5) * 3; if (clearAt(x, y, 3)) dab(B, x, y, R() < .6 ? PAL.leafDark : PAL.leaf, 6 + 2 * R(), R); }
+}
+function field(B, poly, R, id) {
+  const P = inset(poly, 8 + 6 * R()), ang = (R() - .5) * 1.2 + (R() < .5 ? 0 : Math.PI / 2), crop = CROPS[Math.floor(R() * CROPS.length)], kf = R();
+  outline(B, P, R, id);
+  const pale = (col, a, share) => { for (const [p, q] of scanLines(inset(P, 13), ang, 26 + 7 * R(), R())) { if (R() > share) continue; line(B, 'wash', [mix(p, q, .03 + .12 * R()), mix(p, q, .97 - .12 * R())], { col, w: 23 + 9 * R(), a, wob: 2.4, id: id + p[0] }, 11); } };
+  if (kf < .44) {
+    pale(tint(crop, .2), .4, .8);
+    const dark = shade(crop, .8);
+    for (const [p, q] of scanLines(inset(P, 4), ang + (R() - .5) * .08, 6.5 + 3.5 * R(), R())) line(B, 'cpencil', [mix(p, q, .07 * R()), mix(p, q, 1 - .07 * R())], { col: R() < .8 ? dark : crop, wob: .9, id: id + p[1], a: .62 }, 1.5);
+  } else if (kf < .64) {
+    pale(PAL.straw, .36, .7);
+    const col = [PAL.leaf2, PAL.olive, PAL.leaf][Math.floor(R() * 3)];
+    for (const [p, q] of scanLines(inset(P, 7), ang, 11 + 3 * R(), R())) for (const d of dashes(hand([p, q], .8, id + p[0], 4), 9, 5.5, id + p[1])) if (clearAt(d[0][0], d[0][1], 2) && clearAt(d[d.length - 1][0], d[d.length - 1][1], 2)) B.crayon.push(S('crayon', d, { col, w: 4.4, texA: .6 }));
+  } else if (kf < .82) {
+    const col = tint(crop, .12), a2 = ang, sp = 15 + 3 * R();
+    for (const [p, q] of scanLines(inset(P, 8), a2, sp, .3)) for (const pc of pieces(resample([mix(p, q, .02), mix(p, q, .98)], 6), keepClear(5), 14)) for (const seg of chop(pc, 150, 0)) B.marker.push(S('marker', seg, { col, w: 8.5, nib: a2 + 1.05, a: .78 }));
+    for (const [p, q] of scanLines(inset(P, 8), a2, sp, .8)) line(B, 'cpencil', [p, q], { col: shade(crop, .7), wob: .8, id: id + p[0], a: .55 }, 1.5);
+  } else {
+    pale(tint(PAL.sienna, .35), .34, .75);
+    for (const [p, q] of scanLines(inset(P, 5), ang, 5.2 + 1.6 * R(), R())) line(B, 'cpencil', [mix(p, q, .08 * R()), mix(p, q, 1 - .08 * R())], { col: PAL.umber, wob: 1.7, id: id + p[1], a: .55 }, 1.5);
+  }
+  if (R() < .5) hedge(B, P, R);
+  if (R() < .22) { const p = inset(P, 14)[Math.floor(R() * P.length)]; if (clearAt(p[0], p[1], 8)) tree(B, p[0], p[1], 8 + 3 * R(), R); }
+}
+function wood(B, poly, R, id) {
+  const P = inset(poly, 4), c = centroid(P);
+  for (const [p, q] of scanLines(inset(P, 16), R() * 3.1, 34, R())) if (R() < .75) line(B, 'wash', [mix(p, q, .1 * R()), mix(p, q, 1 - .1 * R())], { col: PAL.meadow, w: 30, a: .44, wob: 3, id: id + p[0] }, 12);
+  for (let y = c[1] - 76; y < c[1] + 76; y += 23) for (let x = c[0] - 80; x < c[0] + 80; x += 23) {
+    const px = x + (R() - .5) * 17, py = y + (R() - .5) * 17; if (!pip(P, px, py) || !clearAt(px, py, 6)) continue;
+    tree(B, px, py, 8 + 4.5 * R(), R, { sk: .25 });
+  }
+}
+function pond(B, c, R, id) {
+  const r = 15 + 9 * R(), P = blob(c[0], c[1], r, 1, 0, .7, id + 5).slice(0, -1);
+  B.pencil.push(S('pencil', hand(closed(P, 0, 2), .6, id, 5), { a: .5 }));
+  B.round.push(S('round', loop(c[0], c[1], r * .46, 1.12, R() * 6.28, .3, id), { col: PAL.water, w: r * .95, a: .56 }));
+  B.round.push(S('round', arc(c[0], c[1], r * .72, .2, 1.7, .3, id), { col: PAL.deep, w: 4.5, a: .4 }));
+  B.pen.push(S('pen', [[c[0] - 6, c[1] - 3], [c[0] - 3, c[1] - 4.4], [c[0], c[1] - 3], [c[0] + 3, c[1] - 4.4]], { a: .55, w: .85 }));
+  const a0 = R() * 6.28; for (let k = -2; k <= 2; k++) { const b = [c[0] + Math.cos(a0 + k * .12) * (r + 1), c[1] + Math.sin(a0 + k * .12) * (r + 1)]; B.cpencil.push(S('cpencil', [b, [b[0] + k * 1.2, b[1] - 7 - 2 * R()]], { col: PAL.leaf, a: .7 })); }
+  if (R() < .5) LQ.push({ kind: 'duck', p: c, path: Object.assign(mkPath(ell(r * .5, r * .5, c[0], c[1], 12, 1, 0, -1), true), { wet: true }), n: 1 + Math.floor(R() * 3) });
+  return r;
+}
+function meadow(B, poly, R, id) {
+  const P = inset(poly, 10), c = centroid(P); let pr = 0;
+  const pt = m => { for (let n = 0; n < 8; n++) { const p = [c[0] + (R() - .5) * CW * .9, c[1] + (R() - .5) * CH * .9]; if (pip(P, p[0], p[1]) && clearAt(p[0], p[1], m) && dist(p, c) > pr + m) return p; } return null; };
+  if (R() < .2 && clearAt(c[0], c[1], 30)) pr = pond(B, c, R, id) + 4;
+  if (R() < .82) for (const [p, q] of scanLines(inset(P, 18), R() * 3.1, 40, R())) if (R() < .7) line(B, 'wash', [mix(p, q, .1), mix(p, q, .9)], { col: PAL.meadow, w: 28, a: .32, wob: 3, id: id + p[0] }, 12);
+  for (let n = 6 + Math.floor(R() * 7); n > 0; n--) { const p = pt(3); if (!p) continue; const col = R() < .5 ? PAL.leaf : PAL.leaf2; const nb = 2 + Math.floor(R() * 3), ln = (R() - .5) * 3.4; for (let k = 0; k < nb; k++) { const u = k - (nb - 1) / 2; B.cpencil.push(S('cpencil', [[p[0] + u * 2.1, p[1] + 2], [p[0] + u * 3.4 + ln, p[1] - 2.5 - 4.5 * R()]], { col, a: .7, anchor: p })); } }
+  if (R() < .55) { const p = pt(8), col = [PAL.poppy, PAL.butter, PAL.violet, PAL.poppy][Math.floor(R() * 4)]; if (p && R() < .6) LQ.push({ kind: 'butterfly', p }); if (p) for (let n = 6 + Math.floor(R() * 6); n > 0; n--) { const a = R() * 6.28, d = 14 * Math.sqrt(R()), x = p[0] + Math.cos(a) * d, y = p[1] + Math.sin(a) * d; if (clearAt(x, y, 2)) dab(B, x, y, col, 3.4 + 1.2 * R(), R); } }
+  if (R() < .42) { const p = pt(14); if (p) LQ.push({ kind: RG === 'forest' ? (R() < .6 ? 'deer' : 'rabbit') : R() < .5 ? 'sheep' : R() < .45 ? 'cow' : R() < .6 ? 'rabbit' : 'deer', p, area: P, rad: 46 }); } /* something that lives here: it is drawn once the meadow is down */
+  for (let n = 1 + Math.floor(R() * 3); n > 0; n--) { const p = pt(9); if (p) tree(B, p[0], p[1], 8 + 4 * R(), R); }
+}
+function hill(B, poly, R, id, high) {
+  const c = centroid(poly), r0 = 44 + 14 * R(), n = high ? 4 : 3, a0 = R() * 6.28; let outer = null;
+  for (let k = 0; k < n; k++) { const ring = blob(c[0] - k * 3, c[1] - k * 4, r0 * (1 - k * (high ? .24 : .3)), 1.03, a0, .6, id); if (!k) outer = ring; line(B, 'pencil', ring, { wob: .5, id: id + k, a: .5 - .04 * k }, 2); }
+  for (let i = 0; i < outer.length; i++) { const p = outer[i], dx = p[0] - c[0], dy = p[1] - c[1], l = Math.hypot(dx, dy) || 1; if (dx / l + dy / l < .25) continue;
+    for (let s = 0; s < 2; s++) { const q = mix(p, outer[Math.min(outer.length - 1, i + 1)], s * .5), e = 5 + 5 * R(), a = [q[0] + dx / l * 2.5, q[1] + dy / l * 2.5], b = [q[0] + dx / l * (2.5 + e), q[1] + dy / l * (2.5 + e)]; if (clearAt(b[0], b[1], 1) && clearAt(a[0], a[1], 1)) B.cpencil.push(S('cpencil', [a, b], { col: '#8a8f78', a: .55 })); } }
+  line(B, 'wash', arc(c[0], c[1], r0 * .52, 2.7, 4.9, .2, id), { col: high ? tint(PAL.rock, .3) : PAL.moss, w: 30, a: .4, wob: 2, id }, 12);
+  line(B, 'wash', arc(c[0], c[1], r0 * .62, .1, 1.5, .2, id + 1), { col: '#9fb0b4', w: 22, a: .34, wob: 2, id: id + 1 }, 12);
+  if (high) { for (let k = 1 + Math.floor(R() * 3); k > 0; k--) { const x = c[0] - 9 + (R() - .5) * 24, y = c[1] - 12 + (R() - .5) * 20, s = 3.5 + 5 * R(), fl = R() < .5 ? 1 : -1, t1 = .4 + .5 * R(); if (!clearAt(x, y, 4)) continue; B.bpen.push(S('bpen', [[x - s * fl, y + s * .5], [x - s * .2 * fl, y - s * t1], [x + s * .5 * fl, y - s * .1], [x + s * fl, y + s * .6]], { w: 2 })); B.pen.push(S('pen', [[x - s * .2, y - s * .7], [x - s * .1, y + s * .4]], { a: .6, w: .8 })); } }
+  else for (let k = 0; k < 2; k++) { const a = R() * 6.28, x = c[0] + Math.cos(a) * r0 * 1.15, y = c[1] + Math.sin(a) * r0 * 1.15; if (clearAt(x, y, 8) && pip(poly, x, y)) tree(B, x, y, 7 + 3 * R(), R); }
+}
+/* ---------- houses of more than one shape: the same marks as the plain one (pencil walls, one roof slope in marker, tile lines on the other, a pen ridge, a brush-pen shadow), on other plans ---------- */
+const HOMES = [['plain', .2], ['L', .17], ['T', .11], ['hip', .15], ['annex', .12], ['row', .1], ['round', .08], ['tower', .07]], HOMES_C = [['plain', .34], ['hip', .28], ['row', .2], ['round', .18]];
+function home(B, x, y, w, hh, a, R, o = {}) {
+  let form = o.form || (HOMES.some(f => f[0] === Q.get('home')) ? Q.get('home') : null); if (!form) { const list = (o.compact ? HOMES_C : HOMES).filter(f => !(o.no || []).includes(f[0])); let r = R() * list.reduce((s, f) => s + f[1], 0); form = list[list.length - 1][0]; for (const f of list) { r -= f[1]; if (r < 0) { form = f[0]; break; } } }
+  if (form === 'row' && w < 23) form = 'hip';
+  if (form === 'plain') { house(B, x, y, w, hh, a, R, o); return form; }
+  const an = [x, y], ux = Math.cos(a), uy = Math.sin(a), s = R() < .5 ? 1 : -1, P = (u, v) => [x + ux * u * s - uy * v, y + uy * u * s + ux * v], id = x * 1.3 + y * .7;
+  const roof = o.col || [PAL.roof, PAL.roof, PAL.roof2, PAL.slate][Math.floor(R() * 4)], dk = shade(roof, .72);
+  const walls = pts => B.pencil.push(S('pencil', hand(closed(pts.map(q => P(q[0], q[1])), Math.floor(R() * pts.length), 1), .5, id, 5), { anchor: an, a: .55 }));
+  const slopeH = (u0, u1, v, wd, col = roof) => { if (Math.abs(u1 - u0) > 1.5) B.marker.push(S('marker', [P(u0, v), P(u1, v)], { col, w: wd, nib: a + Math.PI / 2, anchor: an })); };
+  const slopeV = (u, v0, v1, wd, col = roof) => { if (Math.abs(v1 - v0) > 1.5) B.marker.push(S('marker', [P(u, v0), P(u, v1)], { col, w: wd, nib: a, anchor: an })); };
+  const tile = (p, q, col = dk) => { if (dist(p, q) > 3) B.cpencil.push(S('cpencil', [p, q], { col, a: .72, anchor: an })); };
+  const tilesH = (u0, u1, v0, dv, n = 4, col = dk) => { for (let k = 0; k < n; k++) tile(P(u0, v0 + dv * k), P(u1, v0 + dv * k), col); };
+  const pen = (p, q, wd = .9, al = 1, wob = 0) => B.pen.push(S('pen', wob ? hand([p, q], wob, id + p[0], 5) : [p, q], { anchor: an, w: wd, a: al }));
+  const shadow = (u0, u1, v) => { const n = Math.max(2, Math.round((u1 - u0) / 7)); for (let k = 0; k < n; k++) { const p0 = P(u0 + 2 + k * (u1 - u0 - 3) / Math.max(1, n - 1), v + 1.2); B.cpencil.push(S('cpencil', [p0, [p0[0] + 3.4, p0[1] + 3.8]], { col: PAL.shade, a: .55, anchor: an })); }
+    B.bpen.push(S('bpen', [P(u1 + .5, v + .6), P(u0 + (u1 - u0) * .18, v + .6)], { anchor: an, w: 2.2 })); };
+  const chimney = (u, v) => B.bpen.push(S('bpen', [P(u, v), [P(u, v)[0] + 1.8, P(u, v)[1] + .6]], { w: 3.2, anchor: an }));
+  if (form === 'L' || form === 'T') { /* a wing at right angles to the main roof, at one end or in the middle */
+    const h = hh * .82, e = hh * .6, ww = clamp(w * (form === 'L' ? .42 : .38), 9, 13), m = -e / 2, c = form === 'L' ? w / 2 - ww / 2 : (R() - .5) * w * .28, a0 = c - ww / 2, a1 = c + ww / 2, bt = m + h / 2;
+    walls(form === 'L' ? [[-w / 2, m - h / 2], [w / 2, m - h / 2], [w / 2, bt + e], [a0, bt + e], [a0, bt], [-w / 2, bt]] : [[-w / 2, m - h / 2], [w / 2, m - h / 2], [w / 2, bt], [a1, bt], [a1, bt + e], [a0, bt + e], [a0, bt], [-w / 2, bt]]);
+    slopeH(-w / 2 + h * .12 + 1, w / 2 - h * .12 - 1, m - h / 4, h * .46);
+    tilesH(-w / 2 + 1.5, a0 - 1, m + h * .07, h * .11); if (form === 'T') tilesH(a1 + 1, w / 2 - 1.5, m + h * .07, h * .11);
+    slopeV(c + ww / 4, form === 'L' ? m + h * .16 : bt + 1, bt + e - ww * .1 - 1, ww * .44);
+    for (let k = 0; k < 3; k++) tile(P(c - ww * (.1 + .13 * k), bt - h * .12 * (2 - k)), P(c - ww * (.1 + .13 * k), bt + e - 1.5));
+    pen(P(-w / 2, m), P(w / 2, m), .9, 1, .3); pen(P(c, m), P(c, bt + e), .9, 1, .25); pen(P(a0, bt), P(c, m + h * .06), .8, .7); if (form === 'T') pen(P(a1, bt), P(c, m + h * .06), .8, .7);
+    pen(P(-w / 2, m - h / 2 - 1), P(-w / 2, bt), .9, .8); pen(P(a0, bt + e), P(a1, bt + e), .9, .8);
+    shadow(-w / 2, a0, bt); shadow(a0, a1, bt + e); if (form === 'T') shadow(a1, w / 2, bt); chimney(-w * .22, m - h * .3);
+  } else if (form === 'hip') { /* four roof faces meeting on a short ridge */
+    const i = hh * .42, hl = v => w / 2 - i * (1 - 2 * v / hh) - 1.6;
+    walls([[-w / 2, -hh / 2], [w / 2, -hh / 2], [w / 2, hh / 2], [-w / 2, hh / 2]]);
+    slopeH(-w / 2 + i * .8, w / 2 - i * .8, -hh * .27, hh * .4);
+    for (let k = 0; k < 3; k++) { const v = hh * (.1 + .12 * k); tile(P(-hl(v), v), P(hl(v), v)); }
+    tile(P(w / 2 - i * .38, -hh * .2), P(w / 2 - i * .38, hh * .2), PAL.shade); tile(P(w / 2 - i * .68, -hh * .08), P(w / 2 - i * .68, hh * .08), PAL.shade);
+    pen(P(-w / 2 + i, 0), P(w / 2 - i, 0), .9, 1, .25); for (const [cu, cv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) pen(P(cu * (w / 2 - i), 0), P(cu * w / 2, cv * hh / 2), .8, .75);
+    shadow(-w / 2, w / 2, hh / 2); chimney(-w * .18, -hh * .26);
+  } else if (form === 'annex') { /* a lean-to against one end, under its own flat roof */
+    const mw = w * .76, aw = w * .26, ah = hh * .62, x0 = -(mw + aw) / 2, x1 = x0 + mw, x2 = x1 + aw;
+    walls([[x0, -hh / 2], [x1, -hh / 2], [x1, hh / 2 - ah], [x2, hh / 2 - ah], [x2, hh / 2], [x0, hh / 2]]);
+    slopeH(x0 + hh * .12 + 1, x1 - hh * .12 - 1, -hh / 4, hh * .46); tilesH(x0 + 1.5, x1 - 1.5, hh * .07, hh * .11);
+    slopeH(x1 + 1.6, x2 - 1.4, hh / 2 - ah / 2, ah * .66, roof === PAL.slate ? PAL.umber : PAL.slate); tile(P(x1 + 1, hh / 2 - ah * .3), P(x2 - 1, hh / 2 - ah * .3), PAL.shade);
+    pen(P(x0, 0), P(x1, 0), .9, 1, .3); pen(P(x1, -hh / 2 - 1), P(x1, hh / 2), .9, .8); shadow(x0, x2, hh / 2); chimney(x0 + mw * .3, -hh * .3);
+  } else if (form === 'row') { /* a terrace: one long roof, a house every few paces, each with its chimney */
+    const n = w > 26 ? 4 : 3, alt = roof === PAL.roof ? PAL.roof2 : roof === PAL.roof2 ? PAL.roof : shade(roof, .86);
+    walls([[-w / 2, -hh / 2], [w / 2, -hh / 2], [w / 2, hh / 2], [-w / 2, hh / 2]]);
+    for (let k = 0; k < n; k++) { const u0 = -w / 2 + k * w / n, u1 = u0 + w / n; slopeH(u0 + 1.3, u1 - 1.3, -hh / 4, hh * .46, k % 2 ? alt : roof); if (k) { pen(P(u0, -hh / 2), P(u0, hh / 2), .8, .7); chimney(u0 - .6, -hh * .1); } }
+    tilesH(-w / 2 + 1.5, w / 2 - 1.5, hh * .07, hh * .11); pen(P(-w / 2, 0), P(w / 2, 0), .9, 1, .3); pen(P(w / 2, -hh / 2 - 1), P(w / 2, hh / 2), .9, .8); shadow(-w / 2, w / 2, hh / 2);
+  } else if (form === 'round') { /* a round house under a cone of thatch */
+    const r = clamp(hh * .54, 6.5, 9.5), th = o.col || [PAL.wheat, PAL.ochre, PAL.umber, PAL.roof2][Math.floor(R() * 4)], a0 = R() * 6.283;
+    B.pencil.push(S('pencil', loop(x, y, r, 1.08, a0, .2, id), { anchor: an, a: .55 }));
+    B.marker.push(S('marker', arc(x, y, r * .56, 3.5, 6.1, .08, id), { col: th, w: r * .62, nib: .9, anchor: an }));
+    for (let k = 0; k < 5; k++) { const t = .35 + k * .6; B.cpencil.push(S('cpencil', [[x + Math.cos(t) * r * .22, y + Math.sin(t) * r * .22], [x + Math.cos(t) * r * .88, y + Math.sin(t) * r * .88]], { col: shade(th, .7), a: .72, anchor: an })); }
+    for (let k = 0; k < 3; k++) { const t = .5 + k * .45, p0 = [x + Math.cos(t) * (r + 1.2), y + Math.sin(t) * (r + 1.2)]; B.cpencil.push(S('cpencil', [p0, [p0[0] + 3.2, p0[1] + 3.6]], { col: PAL.shade, a: .55, anchor: an })); }
+    B.bpen.push(S('bpen', arc(x + .4, y + .5, r + .3, .25, 1.75, .05, id), { anchor: an, w: 2 }), S('bpen', [[x - .6, y - .2], [x + .9, y + .3]], { w: 2.8, anchor: an }));
+  } else { /* tower: a church, the nave under a ridge and a square tower at one end under a four-sided cap */
+    const t = clamp(hh * .85, 10, 13), nw = Math.max(12, w * .64), h2 = t * .78, x0 = -(nw + t) / 2, x1 = x0 + t, x2 = x1 + nw, col = o.col || (R() < .7 ? PAL.slate : roof);
+    walls([[x0, -t / 2], [x1, -t / 2], [x1, -h2 / 2], [x2, -h2 / 2], [x2, h2 / 2], [x1, h2 / 2], [x1, t / 2], [x0, t / 2]]);
+    slopeH(x1 + 1.4, x2 - h2 * .12 - 1, -h2 / 4, h2 * .46, col); tilesH(x1 + 1.5, x2 - 1.5, h2 * .08, h2 * .12, 3, shade(col, .72));
+    slopeH(x0 + t * .32, x1 - t * .32, -t * .28, t * .3, shade(col, .88)); tile(P(x1 - t * .2, -t * .14), P(x1 - t * .2, t * .14), PAL.shade);
+    pen(P(x1, 0), P(x2, 0), .9, 1, .25); pen(P(x2, -h2 / 2 - 1), P(x2, h2 / 2), .9, .8); pen(P(x0, -t / 2), P(x1, t / 2), .8, .75); pen(P(x1, -t / 2), P(x0, t / 2), .8, .75);
+    shadow(x0, x1, t / 2); shadow(x1, x2, h2 / 2); B.bpen.push(S('bpen', [P(x0 + t / 2 - .7, -.2), P(x0 + t / 2 + .8, .3)], { w: 2.8, anchor: an }));
+  }
+  return form;
+}
+function glasshouse(B, x, y, w, hh, a, R) { /* panes on a frame, the plants showing green through them */
+  const an = [x, y], ux = Math.cos(a), uy = Math.sin(a), P = (u, v) => [x + ux * u - uy * v, y + uy * u + ux * v], id = x + y * 1.9;
+  B.pencil.push(S('pencil', hand(closed([P(-w / 2, -hh / 2), P(w / 2, -hh / 2), P(w / 2, hh / 2), P(-w / 2, hh / 2)], Math.floor(R() * 4), 1), .4, id, 5), { anchor: an, a: .55 }));
+  B.round.push(S('round', [P(-w / 2 + hh * .34, 0), P(w / 2 - hh * .34, 0)], { col: R() < .5 ? PAL.water : PAL.moss, w: hh * .74, a: .34, anchor: an }));
+  B.pen.push(S('pen', [P(-w / 2, 0), P(w / 2, 0)], { anchor: an, w: .8, a: .7 })); for (let k = 1; k < 4; k++) { const u = -w / 2 + k * w / 4; B.pen.push(S('pen', [P(u, -hh / 2), P(u, hh / 2)], { anchor: an, w: .7, a: .55 })); }
+  B.bpen.push(S('bpen', [P(w / 2 + .4, hh / 2 + .5), P(-w * .3, hh / 2 + .5)], { anchor: an, w: 1.8 }));
+}
+function village(B, poly, R, id) {
+  const P = inset(poly, 8), c = centroid(P), roadA = Math.atan2(1, (vroadX(c[1] + 1) - vroadX(c[1] - 1)) / 2); let n = 0; const hs = [], no = R() < .45 ? [] : ['tower']; /* a church in some villages, one at most */
+  if (R() < .7) for (const [p, q] of scanLines(inset(P, 16), roadA, 36, .5)) if (R() < .6) line(B, 'wash', [mix(p, q, .08), mix(p, q, .92)], { col: PAL.straw, w: 28, a: .34, wob: 2.5, id: id + p[0] }, 12);
+  for (let y = c[1] - 54; y < c[1] + 56 && n < 5; y += 36) for (let x = c[0] - 58; x < c[0] + 60 && n < 5; x += 38) {
+    const px = x + (R() - .5) * 12, py = y + (R() - .5) * 12; if (!pip(inset(P, 4), px, py) || !clearAt(px, py, 15)) continue;
+    if (home(B, px, py, 22 + 7 * R(), 14 + 4 * R(), roadA + (R() < .5 ? 0 : Math.PI / 2) + (R() - .5) * .25, R, { no }) === 'tower') no.push('tower'); n++; hs.push([px, py]);
+  }
+  if (R() < .7) for (let k = 0; k < 8; k++) { const p = [c[0] + (R() - .5) * 100, c[1] + (R() - .5) * 90]; if (pip(P, p[0], p[1]) && clearAt(p[0], p[1], 8) && hs.every(h => dist(h, p) > 26)) { LQ.push({ kind: 'hen', p, rad: 10 }); break; } }
+  for (let k = 0; k < 2; k++) { const p = [c[0] + (R() - .5) * 96, c[1] + (R() - .5) * 90]; if (pip(P, p[0], p[1]) && clearAt(p[0], p[1], 9) && hs.every(h => dist(h, p) > 24) && R() < .8) tree(B, p[0], p[1], 8 + 3 * R(), R); }
+  outline(B, P, R, id);
+}
+/* ---------- the land changes as the sheet goes on: farmland first, then forest, lakes, a town, heath, flower farms, each a stretch of several rows, in an order the seed sets ---------- */
+const STRETCH = 590, WT = {
+  farm: [['field', .42], ['meadow', .26], ['wood', .12], ['orchard', .08], ['farmstead', .07], ['garden', .05]],
+  forest: [['wood', .36], ['firwood', .34], ['meadow', .14], ['marsh', .06], ['heath', .1]],
+  lakes: [['meadow', .3], ['marsh', .22], ['wood', .18], ['field', .12], ['firwood', .1], ['orchard', .08]],
+  town: [['garden', .26], ['village', .22], ['orchard', .14], ['field', .18], ['meadow', .14], ['farmstead', .06]],
+  heath: [['heath', .46], ['meadow', .16], ['firwood', .16], ['wood', .06], ['marsh', .08], ['field', .08]],
+  bloom: [['bloom', .42], ['field', .16], ['orchard', .16], ['meadow', .14], ['garden', .06], ['farmstead', .06]] };
+const stretchOf = y => Math.max(0, Math.ceil((-260 - y) / STRETCH));
+function regionOf(n) {
+  if (Q.get('reg') in WT) return Q.get('reg');
+  if (!REGO) { const R = rng(h3(1, 2, 93) * 4294967296), o = ['forest', 'lakes', 'town', 'heath', 'bloom']; for (let i = o.length - 1; i > 0; i--) { const k = Math.floor(R() * (i + 1)); [o[i], o[k]] = [o[k], o[i]]; } REGO = ['farm'].concat(o); }
+  return REGO[n % REGO.length];
+}
+const region = y => regionOf(stretchOf(y));
+/* a lake lies beside the river on the side the lane is not, and may run off the edge of the sheet; it is fixed by where it is, so everything planned near it knows of it beforehand */
+const lakeR = (L, t) => L.r * (1 + .13 * Math.sin(2 * t + L.p1) + .08 * Math.sin(3 * t + L.p2));
+function lakeOf(n, m) {
+  const key = n * 2 + m; if (LAKES.has(key)) return LAKES.get(key);
+  let L = null;
+  if (n > 0 && regionOf(n) === 'lakes') { const top = -260 - n * STRETCH, y = top + (m ? 440 : 165), rv = riverX(0, y), left = rv < W / 2; let r = Math.min(62 + 26 * h3(n, m, 78), ((left ? rv : W - rv) - riverW(0, y) / 2 - 14) / 1.6); /* its middle well on the paper */
+    for (let k = 0; k < 4; k++) { const x = left ? rv - riverW(0, y) / 2 - 14 - 1.22 * r : rv + riverW(0, y) / 2 + 14 + 1.22 * r; let fit = r;
+      for (let v = y - r * 1.25; v <= y + r * 1.25; v += 12) fit = Math.min(fit, (Math.hypot(riverX(0, v) - x, v - y) - riverW(0, v) / 2 - 10) / 1.22);
+      if (r >= 36 && fit >= r - .5) { if ((left ? x : W - x) > r * .3) L = { x, y, r, p1: h3(n, m, 79) * 6.28, p2: h3(n, m, 80) * 6.28, n, m }; break; } r = fit; if (r < 36) break; } }
+  LAKES.set(key, L); return L;
+}
+function lakeAt(x, y, m = 0) { const n = stretchOf(y); if (!n) return null; for (let k = 0; k < 2; k++) { const L = lakeOf(n, k); if (L) { const dx = x - L.x, dy = y - L.y, d = Math.hypot(dx, dy); if (d < L.r * 1.22 + m && d < lakeR(L, Math.atan2(dy, dx)) + m) return L; } } return null; }
+function lake(L, R) {
+  const B = bag(), id = 7000 + L.n * 17 + L.m, P = []; for (let i = 0; i < 44; i++) { const t = i / 44 * 6.283, r = lakeR(L, t); P.push([L.x + Math.cos(t) * r, L.y + Math.sin(t) * r]); }
+  B.pencil.push(S('pencil', hand(closed(P, Math.floor(R() * 44), 3), .8, id, 5), { a: .5 }));
+  for (let k = 0, wr = clamp(L.r * .3, 17, 26); k < 4; k++) { const f = Math.max(.08, 1 - (wr * (.5 + k * .86) + 5) / L.r), ring = [], a0 = R() * 6.283; for (let i = 0; i <= 40; i++) { const t = a0 + i / 40 * 6.283; ring.push([L.x + Math.cos(t) * lakeR(L, t) * f, L.y + Math.sin(t) * lakeR(L, t) * f]); }
+    for (const seg of chop(hand(ring, 1.6, id + k * 3, 7), 120)) B.wash.push(S('wash', seg, { col: PAL.water, w: wr + 3 * R(), a: .44 + .06 * R(), skew: (R() - .5) * .4 })); }
+  B.round.push(S('round', arc(L.x, L.y, L.r * .8, .25, 1.45, .25, id), { col: PAL.deep, w: 6, a: .36 }), S('round', arc(L.x, L.y, L.r * .52, 3.3, 4.3, .25, id + 1), { col: PAL.deep, w: 4.5, a: .28 }));
+  for (let n = 5 + Math.floor(R() * 5); n > 0; n--) { const a = R() * 6.28, d = L.r * .62 * Math.sqrt(R()), x = L.x + Math.cos(a) * d, y = L.y + Math.sin(a) * d; B.pen.push(S('pen', [[x - 6, y], [x - 3, y - 1.4], [x, y], [x + 3, y - 1.4]], { a: .5, w: .85 })); }
+  if (R() < .55) { /* an island: paper left in the water, with a tree or two */
+    const a = R() * 6.28, ix = L.x + Math.cos(a) * L.r * .3, iy = L.y + Math.sin(a) * L.r * .3, ir = 9 + 5 * R(), an = [ix, iy];
+    B.round.push(S('round', loop(ix, iy, ir * .5, 1.15, R() * 6.28, .3, id + 3), { col: PAL.deck, w: ir * 1.05, a: .97, opq: true, anchor: an })); B.pencil.push(S('pencil', loop(ix, iy, ir, 1.08, R() * 6.28, .35, id + 4), { a: .5, anchor: an }));
+    tree(B, ix - 2, iy - 1, 6 + 2 * R(), R); if (R() < .5) tree(B, ix + 5, iy + 3, 5 + 1.5 * R(), R); }
+  for (let n = 10 + Math.floor(R() * 10), a0 = R() * 6.28; n > 0; n--) { const t = a0 + R() * 2.2, r = lakeR(L, t) + 1 + 3 * R(), x = L.x + Math.cos(t) * r, y = L.y + Math.sin(t) * r, h = 6 + 4 * R(); /* reeds along one shore */
+    B.cpencil.push(S('cpencil', [[x, y + 2], [x + (R() - .5) * 2, y - h]], { col: R() < .5 ? PAL.olive : PAL.leaf, a: .75 })); if (R() < .4) B.bpen.push(S('bpen', [[x, y - h], [x + .3, y - h - 2.4]], { col: PAL.umber, w: 2 })); }
+  if (R() < .6) { const t = 3.6 + R() * 1.6, r = lakeR(L, t), u = [Math.cos(t), Math.sin(t)], a = [L.x + u[0] * (r + 3), L.y + u[1] * (r + 3)], b = [L.x + u[0] * (r - 17), L.y + u[1] * (r - 17)]; /* a jetty */
+    B.round.push(S('round', [a, b], { col: PAL.deck, w: 5.5, a: .97, opq: true })); B.pencil.push(S('pencil', [[a[0] - u[1] * 3, a[1] + u[0] * 3], [b[0] - u[1] * 3, b[1] + u[0] * 3], [b[0] + u[1] * 3, b[1] - u[0] * 3], [a[0] + u[1] * 3, a[1] - u[0] * 3]], { a: .6 }));
+    for (let k = 1; k < 5; k++) { const q = mix(a, b, k / 5); B.pen.push(S('pen', [[q[0] - u[1] * 2.6, q[1] + u[0] * 2.6], [q[0] + u[1] * 2.6, q[1] - u[0] * 2.6]], { a: .6, w: .8 })); } }
+  const f = feature('lake', B), ring = (k, n) => Object.assign(mkPath(ell(L.r * k, L.r * k, L.x, L.y, n, 1, 0, -1), true), { wet: true });
+  LQ.push({ kind: 'duck', p: [L.x, L.y], path: ring(.56, 16), pd: R() * 200, n: 2 + Math.floor(R() * 3), after: f }, { kind: 'fish', p: [L.x, L.y], path: ring(.36, 12), pd: R() * 120, after: f });
+  if (R() < .7) LQ.push({ kind: 'boat', p: [L.x, L.y], path: ring(.7, 18), pd: R() * 300, after: f });
+  return f;
+}
+function fir(B, x, y, r, R) { /* a conifer from above: a dark tuft with spokes */
+  const an = [x, y], col = R() < .6 ? PAL.leafDark : shade(PAL.leafDark, .84), a0 = R() * 6.28, id = x * 1.7 + y * 1.1, n = 6 + (R() < .5 ? 1 : 0);
+  B.crayon.push(S('crayon', scribble(x, y, r * .7, a0, R, 6), { col, w: clamp(r * .45, 3, 5.5), anchor: an, texA: .5 + .2 * R() }));
+  if (R() < .7) B.marker.push(S('marker', arc(x + r * .18, y + r * .22, r * .8, .1, 1.6, .1, id), { col: PAL.treeShade, w: clamp(r * .42, 3, 5), a: .5, nib: .9, anchor: an }));
+  const star = []; for (let k = 0; k < n; k++) { const a = a0 + k / n * 6.283, b = a + 3.1416 / n; star.push([x + Math.cos(a) * r * 1.08, y + Math.sin(a) * r * 1.08], [x + Math.cos(b) * r * .3, y + Math.sin(b) * r * .3]); } star.push(star[0]);
+  B.pen.push(S('pen', star, { anchor: an, col: shade(PAL.leafDark, .62), a: .62, w: .75 })); /* one stroke, out and in round the tuft */
+}
+function firwood(B, poly, R, id) {
+  const P = inset(poly, 4), c = centroid(P);
+  for (const [p, q] of scanLines(inset(P, 16), R() * 3.1, 34, R())) if (R() < .7) line(B, 'wash', [mix(p, q, .1 * R()), mix(p, q, 1 - .1 * R())], { col: PAL.moss, w: 30, a: .4, wob: 3, id: id + p[0] }, 12);
+  for (let y = c[1] - 76; y < c[1] + 76; y += 21) for (let x = c[0] - 80; x < c[0] + 80; x += 21) { const px = x + (R() - .5) * 13, py = y + (R() - .5) * 13; if (!pip(P, px, py) || !clearAt(px, py, 6)) continue; if (R() < .86) fir(B, px, py, 6 + 3.5 * R(), R); else tree(B, px, py, 8 + 3 * R(), R, { sk: .2 }); }
+}
+function orchard(B, poly, R, id) {
+  const P = inset(poly, 9), c = centroid(P), ang = (R() - .5) * .9, ux = Math.cos(ang), uy = Math.sin(ang), fruit = [PAL.poppy, PAL.roof2, PAL.butter][Math.floor(R() * 3)], sp = 17 + 3 * R();
+  outline(B, P, R, id);
+  for (const [p, q] of scanLines(inset(P, 12), ang, sp * 2, .25)) if (R() < .8) line(B, 'wash', [mix(p, q, .05), mix(p, q, .95)], { col: PAL.meadow, w: 24, a: .34, wob: 2, id: id + p[0] }, 11);
+  for (let v = -80; v <= 80; v += sp) for (let u = -90; u <= 90; u += sp) { const x = c[0] + ux * u - uy * v + (R() - .5) * 2.4, y = c[1] + uy * u + ux * v + (R() - .5) * 2.4; if (!pip(P, x, y) || !clearAt(x, y, 6)) continue;
+    tree(B, x, y, 5.6 + 1.2 * R(), R, { sk: .9, sh: .6, col: R() < .7 ? PAL.leaf : PAL.leaf2 }); for (let k = 1 + Math.floor(R() * 3); k > 0; k--) dab(B, x + (R() - .5) * 6, y + (R() - .5) * 6, fruit, 2.2 + .8 * R(), R, [x, y]); }
+}
+function bloom(B, poly, R, id) { /* flowers grown in rows: bands of colour with green between */
+  const P = inset(poly, 8 + 5 * R()), ang = (R() - .5) * 1.2 + (R() < .5 ? 0 : Math.PI / 2), cols = [PAL.poppy, PAL.butter, PAL.violet, PAL.roof2, PAL.poppy, PAL.violet], c0 = Math.floor(R() * 6), band = 1 + Math.floor(R() * 3), sp = 9 + 2.5 * R(); let n = 0;
+  outline(B, P, R, id);
+  for (const [p, q] of scanLines(inset(P, 6), ang, sp, .3)) { const col = tint(cols[(c0 + Math.floor(n++ / band)) % 6], .2 + .12 * R()), w = 4 + 2.2 * R(), a = .46 + .14 * R(); for (const pc of pieces(hand(resample([mix(p, q, .02 + .09 * R()), mix(p, q, .98 - .09 * R())], 6), .9, id + n, 9), keepClear(4), 12)) for (const seg of chop(pc, 150, 0)) B.round.push(S('round', seg, { col, w, a })); }
+  for (const [p, q] of scanLines(inset(P, 6), ang, sp, .8)) line(B, 'cpencil', [p, q], { col: PAL.leaf, wob: .8, id: id + p[0], a: .5 }, 1.5);
+  if (R() < .4) hedge(B, P, R);
+}
+function garden(B, poly, R, id) { /* plots side by side: rows of this and that, a shed */
+  const P = inset(poly, 9), c = centroid(P), ang = (R() - .5) * .5, ux = Math.cos(ang), uy = Math.sin(ang), Q2 = (u, v) => [c[0] + ux * u - uy * v, c[1] + uy * u + ux * v];
+  outline(B, P, R, id);
+  for (let r = -1; r <= 1; r++) for (let k = -1; k <= 1; k++) { const u0 = k * 34, v0 = r * 30, bw = 13 + 2 * R(), bh = 11 + 2 * R(), cc = Q2(u0, v0), t = R(); if (!pip(P, cc[0], cc[1]) || !clearAt(cc[0], cc[1], 13)) continue;
+    if (t < .16) { if (R() < .45) glasshouse(B, cc[0], cc[1], 17 + 4 * R(), 9 + 2 * R(), ang + (R() < .5 ? 0 : 1.57), R); else home(B, cc[0], cc[1], 13 + 3 * R(), 9 + 2 * R(), ang + (R() < .5 ? 0 : 1.57), R, { col: R() < .5 ? PAL.slate : PAL.umber, form: R() < .6 ? 'plain' : 'hip' }); continue; }
+    const bed = [Q2(u0 - bw, v0 - bh), Q2(u0 + bw, v0 - bh), Q2(u0 + bw, v0 + bh), Q2(u0 - bw, v0 + bh)], col = t < .4 ? PAL.leaf2 : t < .6 ? PAL.olive : t < .75 ? PAL.umber : t < .88 ? PAL.leaf : PAL.sienna;
+    B.pencil.push(S('pencil', hand(closed(bed, Math.floor(R() * 4), 1), .5, id + k * 7 + r, 5), { a: .42 }));
+    B.wash.push(S('wash', [Q2(u0 - bw + 5, v0), Q2(u0 + bw - 5, v0)], { col: t < .75 ? tint(col, .45) : PAL.straw, w: bh * 1.5, a: .34 }));
+    for (let n = -2; n <= 2; n++) { const v = v0 + n * bh * .36; if (t < .6) B.cpencil.push(S('cpencil', hand([Q2(u0 - bw + 2.5, v), Q2(u0 + bw - 2.5, v)], .6, id + n + k, 5), { col: shade(col, .85), a: .62 })); else for (let m = -3; m <= 3; m++) { const q = Q2(u0 + m * bw * .27, v); dab(B, q[0], q[1], t < .88 ? col : [PAL.poppy, PAL.butter, PAL.violet][(m + n + 6) % 3], 2.6, R); } } }
+}
+const spotIn = (P, c, R) => m => { for (let n = 0; n < 8; n++) { const p = [c[0] + (R() - .5) * CW * .95, c[1] + (R() - .5) * CH * .95]; if (pip(P, p[0], p[1]) && clearAt(p[0], p[1], m)) return p; } return null; };
+function heath(B, poly, R, id) { /* open rough ground: heather in drifts, stones, a few firs */
+  const P = inset(poly, 8), c = centroid(P), pt = spotIn(P, c, R);
+  for (const [p, q] of scanLines(inset(P, 18), R() * 3.1, 44, R())) if (R() < .55) line(B, 'wash', [mix(p, q, .12), mix(p, q, .88)], { col: R() < .5 ? PAL.moss : tint(PAL.violet, .55), w: 26, a: .28, wob: 3, id: id + p[0] }, 12);
+  for (let n = 4 + Math.floor(R() * 4); n > 0; n--) { const p = pt(6); if (!p) continue; const col = R() < .75 ? PAL.violet : PAL.poppy; for (let k = 7 + Math.floor(R() * 7); k > 0; k--) { const a = R() * 6.28, d = 11 * Math.sqrt(R()), x = p[0] + Math.cos(a) * d, y = p[1] + Math.sin(a) * d * .7; if (clearAt(x, y, 2)) dab(B, x, y, R() < .8 ? col : tint(col, .35), 3 + 1.2 * R(), R); } }
+  for (let n = 2 + Math.floor(R() * 4); n > 0; n--) { const p = pt(6); if (p) rockMark(B, p[0], p[1], R); }
+  for (let n = 3 + Math.floor(R() * 5); n > 0; n--) { const p = pt(3); if (p) tuft(B, p, R); }
+  for (let n = Math.floor(R() * 3); n > 0; n--) { const p = pt(9); if (p) fir(B, p[0], p[1], 6 + 3 * R(), R); }
+  if (R() < .45) { const p = pt(14); if (p) LQ.push({ kind: R() < .55 ? 'sheep' : R() < .6 ? 'rabbit' : 'deer', p, area: P, rad: 46 }); }
+}
+function marsh(B, poly, R, id) { /* wet ground: pale washes, small pools, reeds */
+  const P = inset(poly, 8), c = centroid(P), pt = spotIn(P, c, R), pools = [];
+  for (const [p, q] of scanLines(inset(P, 16), R() * 3.1, 30, R())) if (R() < .6) line(B, 'wash', [mix(p, q, .1), mix(p, q, .9)], { col: R() < .6 ? PAL.moss : tint(PAL.water, .45), w: 24, a: .3, wob: 3.5, id: id + p[0] }, 12);
+  for (let n = 2 + Math.floor(R() * 3); n > 0; n--) { const p = pt(16); if (!p || pools.some(q => dist(q, p) < q[2] + 16)) continue; const r = 6 + 7 * R(); pools.push([p[0], p[1], r]);
+    B.pencil.push(S('pencil', hand(closed(blob(p[0], p[1], r, 1, 0, .8, id + n).slice(0, -1), 0, 2), .5, id + n, 4), { a: .42, anchor: p })); B.round.push(S('round', loop(p[0], p[1], r * .45, 1.1, R() * 6.28, .3, id + n), { col: PAL.water, w: r * .95, a: .52, anchor: p })); }
+  for (let n = 9 + Math.floor(R() * 9); n > 0; n--) { const p = pt(2); if (!p || pools.some(q => dist(q, p) < q[2] + 2)) continue;
+    for (let k = 0; k < 3; k++) { const x = p[0] + (k - 1) * 2.2 + (R() - .5), h = 6 + 4 * R(); B.cpencil.push(S('cpencil', [[x, p[1] + 2], [x + (R() - .5) * 2, p[1] - h]], { col: R() < .5 ? PAL.olive : PAL.leaf, a: .75, anchor: p })); if (R() < .25) B.bpen.push(S('bpen', [[x, p[1] - h], [x + .3, p[1] - h - 2.4]], { col: PAL.umber, w: 2, anchor: p })); } }
+  const big = pools.find(q => q[2] > 8.5); if (big && R() < .6) LQ.push({ kind: 'duck', p: [big[0], big[1]], path: Object.assign(mkPath(ell(big[2] * .5, big[2] * .5, big[0], big[1], 10, 1, 0, -1), true), { wet: true }), n: 1 + Math.floor(R() * 2) });
+}
+function farmstead(B, poly, R, id) { /* a barn and a house in a yard, ricks, a paddock with its stock */
+  const P = inset(poly, 9), c = centroid(P), a = (R() - .5) * .6 + (R() < .5 ? 0 : 1.57), ux = Math.cos(a), uy = Math.sin(a), Q2 = (u, v) => [c[0] + ux * u - uy * v, c[1] + uy * u + ux * v], ok = (p, m) => pip(P, p[0], p[1]) && clearAt(p[0], p[1], m);
+  for (const [p, q] of scanLines(inset(P, 14), a, 34, .5)) if (R() < .7) line(B, 'wash', [mix(p, q, .08), mix(p, q, .92)], { col: PAL.straw, w: 28, a: .34, wob: 2.5, id: id + p[0] }, 12);
+  const b = Q2(-14, -12), h = Q2(26, -18), room = (u, v, hw, hh, m) => [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].every(([i, k]) => ok(Q2(u + i * hw, v + k * hh), m)); let built = 0;
+  if (room(-14, -12, 21, 13, 5)) { home(B, b[0], b[1], 34 + 6 * R(), 19 + 4 * R(), a, R, { col: R() < .6 ? PAL.roof : PAL.slate, form: ['plain', 'hip', 'annex', 'plain'][Math.floor(R() * 4)] }); built++;
+    if (R() < .55 && room(-44, -14, 6, 6, 3)) { const q = Q2(-44, -14); home(B, q[0], q[1], 12, 12 + 3 * R(), a, R, { form: 'round', col: R() < .5 ? PAL.slate : PAL.umber }); } } /* a silo by the barn */
+  if (room(26, -18, 9, 13, 4)) { home(B, h[0], h[1], 20 + 4 * R(), 13 + 3 * R(), a + 1.57, R, { no: ['tower', 'row'] }); built++; }
+  for (let k = 3 + Math.floor(R() * 3); k > 0; k--) { const p = Q2(24 + (R() - .5) * 26, 16 + (R() - .5) * 22); if (!ok(p, 7)) continue; const r = 5 + 1.8 * R(); B.pencil.push(S('pencil', loop(p[0], p[1], r, 1.1, R() * 6.28, .3, id + k), { anchor: p, a: .4 })); B.crayon.push(S('crayon', spiral(p[0], p[1], r * .8, R() * 6.28), { col: R() < .6 ? PAL.wheat : PAL.ochre, w: 4.2, anchor: p, texA: .5 })); }
+  const pc = Q2(-18, 27), pad = [Q2(-42, 12), Q2(6, 12), Q2(6, 42), Q2(-42, 42)];
+  if (pad.every(p => ok(p, 4))) { B.pen.push(S('pen', hand(closed(pad, 0, 0), .5, id + 9, 5), { a: .7, w: .9 })); for (const p of resample(closed(pad, 0, 0), 8)) B.pen.push(S('pen', [[p[0], p[1] - 1.7], [p[0], p[1] + 1.7]], { w: 1.2, a: .8 }));
+    LQ.push({ kind: R() < .5 ? 'cow' : 'sheep', p: pc, area: pad.map(p => mix(p, pc, .3)), rad: 14, n: 2 }); }
+  if (built) { const p = Q2(6, 2); if (ok(p, 4)) LQ.push({ kind: 'hen', p, rad: 8 }); }
+  outline(B, P, R, id);
+}
+function genCell(i, j) {
+  const R = rng(h3(i, j, 31) * 4294967296), id = i * 7919 + j * 104729;
+  const A = lp(i, j), Bp = lp(i + 1, j), C = lp(i + 1, j + 1), D = lp(i, j + 1), poly = [];
+  for (const [a, b] of [[A, Bp], [Bp, C], [C, D], [D, A]]) for (let s = 0; s < 4; s++) poly.push(warp([lerp(a[0], b[0], s / 4), lerp(a[1], b[1], s / 4)]));
+  const c = centroid(poly); if (c[0] < -CW * .4 || c[0] > W + CW * .4 || lakeAt(c[0], c[1], 8)) return null;
+  const hz = Z(fbm(c[0] / 560, c[1] / 560, 41, 4)), mz = Z(fbm(c[0] / 400 + 31.7, c[1] / 400 - 12.3, 43, 4));
+  const crossing = [];
+  for (let q = j - 1; q <= j + 1; q++) if (hasH(q)) { let x = vroadX(q * CH + CH / 2); for (let it = 0; it < 3; it++) x = vroadX(hroadY(q, x)); crossing.push([x, hroadY(q, x)]); }
+  const nearCross = crossing.some(p => dist(p, c) < 95), nearV = Math.abs(c[0] - vroadX(c[1])) < 60, r = R();
+  const rg = RG = region(c[1]); let type = 'meadow', acc = 0; for (const [t, w] of WT[rg]) { acc += w; if (r < acc) { type = t; break; } } /* what a plot is depends on the stretch of country it is in */
+  if (hz > 2.4) type = 'mount'; else if (hz > 1.7) type = 'hill';
+  if ((type === 'hill' || type === 'mount') && [j - 1, j, j + 1].some(q => hasH(q) && onH(q, c[0]) && Math.abs(hroadY(q, c[0]) - c[1]) < 78)) type = 'meadow';
+  else if (mz > .8 && (rg === 'farm' || rg === 'forest')) type = rg === 'forest' && R() < .5 ? 'firwood' : 'wood';
+  else if (!riverAt(c[0], c[1], 6) && (nearCross && R() < .8 || nearV && R() < (rg === 'town' ? .5 : .22))) type = 'village';
+  const B = bag(), l0 = LQ.length;
+  if (type === 'field') field(B, poly, R, id); else if (type === 'meadow') meadow(B, poly, R, id); else if (type === 'wood') wood(B, poly, R, id);
+  else if (type === 'village') village(B, poly, R, id); else if (type === 'hill' || type === 'mount') hill(B, poly, R, id, type === 'mount');
+  else ({ firwood, orchard, bloom, garden, heath, marsh, farmstead })[type](B, poly, R, id);
+  const f = feature(type, B); for (let n = l0; n < LQ.length; n++) LQ[n].after = f;
+  return f;
+}
+/* water: banks in pencil, then the wash laid as short strokes that lap or leave a sliver of paper, a darker run under one bank, ripples */
+function stream(B, cen, wAt, R, id, o = {}) {
+  const L = cen.map(p => p), n = normals(cen), keep = o.keep || (() => true);
+  const Lb = cen.map((p, i) => [p[0] + n[i][0] * (wAt(i) / 2), p[1] + n[i][1] * (wAt(i) / 2)]), Rb = cen.map((p, i) => [p[0] - n[i][0] * (wAt(i) / 2), p[1] - n[i][1] * (wAt(i) / 2)]);
+  for (const [bank, k] of [[Lb, 1], [Rb, 2]]) for (const pc of pieces(hand(bank, 1.2, id + k, 6), keep, 8)) { B.pencil.push(S('pencil', pc, { a: .5 })); if (R() < .5 && pc.length > 8) { const a = Math.floor(R() * (pc.length - 6)); B.pencil.push(S('pencil', pc.slice(a, a + 5 + Math.floor(R() * 6)).map(p => [p[0] + 1.2, p[1] + .6]), { a: .35 })); } }
+  if (o.fill !== false) { const N = L.length, cut = o.stagger ?? 3;
+    for (const sg of [1, -1]) { let i = sg > 0 ? 0 : -cut; while (i < N - 2) { const len = o.whole ? N : Math.max(5, Math.round((70 + 70 * R()) / 6)), a = Math.max(0, i), b2 = Math.min(N - 1, i + len), sw = (R() - .5) * 3;
+      const seg = L.slice(a, b2 + 1).map((p, q) => { const k = a + q, ww = wAt(k); const off = ww * (.2 + .1 * (vnoise(p[1] / 46, id * .01 + sg, 91) - .5)) + sw; return [p[0] + n[k][0] * sg * off, p[1] + n[k][1] * sg * off]; });
+      if (seg.length > 2) B.wash.push(S('wash', seg, { col: PAL.water, w: wAt(Math.min(N - 1, a + ((b2 - a) >> 1))) * .56, a: .5, dry: .82, skew: (R() - .5) * .9 })); i += len - (R() < .25 ? -1 : 1); } } }
+  const inner = cen.map((p, i) => [p[0] - n[i][0] * (wAt(i) / 2 - 4.5), p[1] - n[i][1] * (wAt(i) / 2 - 4.5)]);
+  for (const d of dashes(inner, 36, 22, id)) B.round.push(S('round', d, { col: PAL.deep, w: 4.6, a: .4 }));
+  for (let i = 4; i < cen.length - 3; i += 7 + Math.floor(R() * 3)) { const p = cen[i], x = p[0] + (R() - .5) * wAt(i) * .4, y = p[1]; B.pen.push(S('pen', [[x - 5, y], [x - 2, y - 1.6], [x + 1, y], [x + 4, y - 1.6]], { a: .5, w: .85 })); }
+  if (R() < (o.reeds ?? .3)) { const i = 2 + Math.floor(R() * (cen.length - 4)), sg = R() < .5 ? 1 : -1, b = [cen[i][0] + n[i][0] * sg * (wAt(i) / 2 + 2.5), cen[i][1] + n[i][1] * sg * (wAt(i) / 2 + 2.5)]; if (keep(b)) for (let r = -2; r <= 2; r++) B.cpencil.push(S('cpencil', [[b[0] + r * 2, b[1] + 3], [b[0] + r * 3.2, b[1] - 6 - Math.abs(r)]], { col: PAL.leaf, a: .7 })); }
+}
+function genRiver(k, j) {
+  const edge = q => q * CH + (h3(q, k, 89) - .5) * 46, y0 = edge(j) - 1, y1 = edge(j + 1) + 1, cen = [], R = rng(h3(j, k, 88) * 4294967296);
+  for (let y = y0; y <= y1; y += 6) cen.push([riverX(k, y), y]);
+  const B = bag(); stream(B, cen, i => riverW(k, cen[i][1]), R, k * 1000 + j, { keep: v => zonesClear(v[0], v[1], 2), whole: true });
+  return feature('river', B);
+}
+/* a lane: two loose pencil edges and a run of ochre between them */
+function lane(B, cen, R, id, o = {}) {
+  const keep = v => !waterAt(v[0], v[1], 2) && (o.fixed || zonesClear(v[0], v[1], 3));
+  for (const pc of pieces(resample(cen, 5), keep, 12)) {
+    for (const sg of o.oneEdge ? [1.75] : [1, -1]) for (const d of dashes(hand(offset(pc, sg * 4.6), .8, id + sg, 5), 130, 12, id + sg * 3)) B.pencil.push(S('pencil', d, { a: .36 }));
+    for (const seg of chop(o.oneEdge ? offset(pc, 4) : pc, 110)) B.round.push(S('round', seg, { col: PAL.road, w: 6.4, a: .5 }));
+  }
+}
+function bridge(B, p, ang, span, R) {
+  const c = Math.cos(ang), s = Math.sin(ang), nx = -s, ny = c, A = (t, o = 0) => [p[0] + c * t + nx * o, p[1] + s * t + ny * o];
+  B.round.push(S('round', [A(-span / 2), A(span / 2)], { col: PAL.deck, w: 12, a: .97, opq: true }));
+  for (const o of [5.2, -5.2]) B.pencil.push(S('pencil', hand([A(-span / 2 - 2, o), A(span / 2 + 2, o)], .4, p[0] + o, 5), { a: .7 }));
+  for (let t = -span / 2 + 3; t < span / 2 - 1; t += 5.5) B.pen.push(S('pen', [A(t, -4.4), A(t + .6, 4.4)], { a: .5, w: .8 }));
+  B.cpencil.push(S('cpencil', [A(-span / 2 + 3, 8.2), A(span / 2 - 3, 8.2)], { col: PAL.shade, a: .55, w: 2.2 }));
+}
+function genRow(j) {
+  const out = [], rv = [], R = rng(h3(j, 9, 89) * 4294967296);
+  for (let k = 0; k < NR; k++) { const f = genRiver(k, j); rv.push(f); out.push(f); }
+  for (let n = Math.max(1, stretchOf((j + 1) * CH) - 1), n1 = stretchOf(j * CH) + 1; n <= n1; n++) for (let m = 0; m < 2; m++) { const L = lakeOf(n, m); if (L && Math.floor((L.y + L.r * 1.2) / CH) === j) out.push(lake(L, R)); }
+  for (let i = -1; i <= Math.ceil(W / CW); i++) { const f = genCell(i, j); if (f) out.push(f); }
+  const cen = []; for (let y = j * CH - 2; y <= (j + 1) * CH + 2; y += 6) cen.push([vroadX(y), y]);
+  let B = bag(); lane(B, cen, R, j * 13 + 1); const rd = feature('road', B); out.push(rd);
+  for (let k = 0; k < NR; k++) { const r = R(), y = (j + .2 + .6 * R()) * CH, x = riverX(k, y); if (r > .46 || !zonesClear(x, y, 12)) continue; /* on the water: ducks, a shoal, or a boat */
+    LQ.push({ kind: r < .17 ? 'duck' : r < .35 ? 'fish' : 'boat', p: [x, y], path: waterPath(x, y), lat: (R() - .5) * (riverW(k, y) - 18), after: rv[k] }); }
+  if (R() < .1) { const y = (j + .5) * CH; LQ.push({ kind: 'cart', p: [vroadX(y), y], path: roadPath(y), after: rd }); }
+  if (((j % 6) + 6) % 6 === Math.floor(h3(3, 1, 97) * 6)) LQ.push({ kind: 'bird', p: [W * (.15 + .7 * R()), (j + .5) * CH] }); /* a flight of birds every few rows */
+  if (hasH(j)) {
+    const hp = []; for (let x = -8; x <= W + 8; x += 7) if (onH(j, x)) hp.push([x, hroadY(j, x)]);
+    B = bag(); lane(B, hp, R, j * 13 + 2); out.push(feature('road', B));
+    for (let k = 0; k < NR; k++) {
+      let x = riverX(k, j * CH + CH / 2); for (let it = 0; it < 4; it++) x = riverX(k, hroadY(j, x));
+      const y = hroadY(j, x), ang = Math.atan2(hroadY(j, x + 4) - hroadY(j, x - 4), 8);
+      if (!zonesClear(x, y, 6) || !onH(j, x)) continue;
+      B = bag(); bridge(B, [x, y], ang, riverW(k, y) + 16, R); out.push(feature('bridge', B, { deps: [rv[k]] }));
+    }
+  }
+  for (const q of LQ) { const cs = spawn(q.kind, q.p[0], q.p[1], R, q); if (cs.length) out.push(lifeFeat(cs, { after: q.after })); } LQ.length = 0;
+  for (const f of out) if (f.stages.length) features.push(f);
+}
+
+/* ---------- tools ---------- */
+const BASE_ANG = { pencil: -.95, cpencil: -1.08, pen: -1.0, bpen: -.9, brushW: -.78, brushR: -1.18, marker: -.85, crayon: -1.05 };
+const INIT_COL = { pencil: PAL.graphite, pen: PAL.ink, bpen: PAL.ink, brushW: PAL.water, brushR: PAL.deep, marker: PAL.roof, crayon: PAL.leaf, cpencil: PAL.wheat };
+const roster = () => W > 600 ? ['pencil', 'brushW', 'crayon', 'cpencil', 'pen', 'marker', 'brushR', 'bpen', 'cpencil', 'crayon', 'pencil'] : ['pencil', 'brushW', 'crayon', 'marker', 'cpencil', 'pen'];
+function makeTools() {
+  const types = roster(), out = [], desk = PX > 120, N = types.length;
+  types.forEach((type, n) => {
+    /* at rest: lying on the desk beside the sheet where there is a desk; on a phone they start laid out in a row on the blank sheet */
+    const band = DEF[{ pencil: 'pencil', brushW: 'wash', brushR: 'round', marker: 'marker', crayon: 'crayon', cpencil: 'cpencil', bpen: 'bpen', pen: 'pen' }[type]].band;
+    const rx = desk ? (n % 2 ? W + PX * .42 : -PX * .58) : W * (.12 + .76 * h3(n, 4, 5)), ry = desk ? H * (.17 + .125 * Math.floor(n / 2)) : H * (band + .04);
+    const sx = desk ? rx : W * (.13 + .74 * n / (N - 1)), sy = desk ? ry : H * .86 - 14 * (n % 2);
+    out.push({ type, n, x: sx, y: sy - scroll, ang: desk ? BASE_ANG[type] + (h3(n, 1, 5) - .5) * .5 : -Math.PI / 2 + (h3(n, 1, 5) - .5) * .14, bang: BASE_ANG[type] + (h3(n, 1, 5) - .5) * .3, lift: 0, job: null, mode: 'idle', pot: POT0[type],
+      col: n === 8 ? PAL.olive : n === 9 ? PAL.butter : INIT_COL[type], wait: .7 + n * .32, fx: 0, fy: 0, tx: 0, ty: 0, tt: 0, tdur: 1, lmax: .5, l0: 0, idleT: 9, rest: [rx, ry], restLift: desk ? 0 : .8, wob: h3(n, 2, 5) * 10 });
+  });
+  return out;
+}
+const depsDone = f => !f.deps || f.deps.every(d => d.dead || d.stages.every(s => s.done || !DEF[s.style].buf));
+function pick(t) {
+  let bf = null, bs = null, bc = Infinity;
+  for (const f of features) {
+    if (f.dead || f.done) continue;
+    const s0 = f.bb[1] + scroll, s1 = f.bb[3] + scroll, cy = (s0 + s1) / 2; if (s1 < 10 || cy > H * .97) continue;
+    if (!depsDone(f)) continue;
+    if (f.after && !f.after.done && !f.after.dead && cy < H * .8) continue; /* what lives somewhere is drawn after the place is */
+    for (let i = 0; i < f.stages.length; i++) {
+      const s = f.stages[i]; if (s.done || s.busy || (s.tools ? !s.tools.includes(t.type) : s.tool !== t.type)) continue;
+      if (!f.user && s0 + (s1 - s0) * .3 < s.band * H) continue;
+      if ((s.style === 'marker' || s.style === 'pen' || s.style === 'bpen') && f.stages.some(q => q.style === 'crayon' && !q.done)) continue; /* a shadow goes down after the thing that casts it */
+      const c = Math.hypot((f.bb[0] + f.bb[2]) / 2 - t.x, (f.bb[1] + f.bb[3]) / 2 - t.y) / 380 - (cy / H) * 3 - (f.user ? 2.5 : 0) + i * .05;
+      if (c < bc) { bc = c; bf = f; bs = s; }
+      break;
+    }
+  }
+  return bf && [bf, bs];
+}
+/* before a stage is started it is checked against what you have drawn since it was planned: things with a place are dropped, lines are cut */
+function replan(st) {
+  if (st.anchor) return zonesClear(st.anchor[0], st.anchor[1], 3) ? [st] : [];
+  const q = st.pts.length > 2 && st.len / st.pts.length < 9 ? st.pts : resample(st.pts, 6), m = DEF[st.style].buf ? st.w * .4 + 2 : 2;
+  let hit = false; for (const p of q) if (!zonesClear(p[0], p[1], m)) { hit = true; break; }
+  if (!hit) return [st];
+  return pieces(q, v => zonesClear(v[0], v[1], m), 6).map(p => S(st.style, p, st));
+}
+function finish(f) { if (f.stages.every(s => s.done)) f.done = true; }
+function startJob(t, f, s) {
+  if (!s.ready) { if (!f.user && !f.fixed && zones.length) s.strokes = s.strokes.flatMap(replan); s.ready = true; }
+  if (!s.strokes.length) { s.done = true; finish(f); return; }
+  s.busy = t; const r = s.resume || { i: 0, d: 0 }; s.resume = null;
+  t.job = { f, s, strokes: s.strokes, i: r.i, d: r.d };
+  travel(t, at(s.strokes[r.i], r.d), true);
+}
+function travel(t, p, far) {
+  const d = Math.hypot(p[0] - t.x, p[1] - t.y), v = SPEED[t.type];
+  t.mode = 'travel'; t.fx = t.x; t.fy = t.y; t.tx = p[0]; t.ty = p[1]; t.tt = 0; t.l0 = t.lift;
+  t.tdur = far ? clamp(d / (v * 1.5), .16, 1) : clamp(d / (v * 2.1), .04, .5); t.lmax = far ? clamp(d / 240, .3, 1) : clamp(d / 110, .05, .7);
+}
+function dropJob(t, keep) {
+  const J = t.job; if (!J) return; const st = J.strokes[J.i]; if (st && st.buf) commit(st);
+  J.s.busy = null; if (keep) J.s.resume = { i: J.i, d: J.d }; t.job = null;
+}
+function updTool(t, dt, dScroll) {
+  if (t === held?.tool) return;
+  if (t.wait > 0) { t.wait -= dt; return; }
+  if (!t.job) { const pk = pick(t); if (pk) startJob(t, pk[0], pk[1]); }
+  if (!t.job) {
+    if (t.mode !== 'idle') { t.mode = 'idle'; t.idleT = 0; } t.idleT += dt; t.y -= dScroll;
+    if (t.idleT < 1.6 && t.restLift) { t.lift += (.45 - t.lift) * (1 - Math.exp(-dt * 4)); return; }
+    const k = 1 - Math.exp(-dt * 1.2), rx = t.rest[0], ry = t.rest[1] - scroll + (t.restLift ? 10 * Math.sin(T * 1.1 + t.wob) : 0);
+    t.x += (rx - t.x) * k; t.y += (ry - t.y) * k; t.lift += (t.restLift - t.lift) * k; t.ang += (t.bang - t.ang) * k; return;
+  }
+  const J = t.job;
+  if (J.f.dead) { dropJob(t, false); return; }
+  t.ang += (t.bang - t.ang) * (1 - Math.exp(-dt * 5));
+  if (t.mode === 'travel') {
+    t.col = J.strokes[J.i].col;
+    t.tt += dt / t.tdur; const u = Math.min(1, t.tt), e = ease(u);
+    t.x = lerp(t.fx, t.tx, e); t.y = lerp(t.fy, t.ty, e);
+    t.lift = lerp(t.l0, 0, u) + t.lmax * Math.sin(Math.PI * u);
+    if (u >= 1) { t.mode = 'draw'; t.lift = 0; }
+    return;
+  }
+  let budget = dt;
+  while (budget > 0 && t.job) {
+    const st = J.strokes[J.i]; t.col = st.col;
+    const ramp = clamp(Math.min(J.d + 6, st.len - J.d + 6) / 30, .45, 1), v = SPEED[t.type] * ramp * (1 + (t.rush || 0)) * (st.style === 'life' ? .5 : 1); /* a living thing is drawn with more care */
+    const d1 = Math.min(st.len, J.d + v * budget); budget -= (d1 - J.d) / v;
+    renderPiece(st, J.d, d1); J.d = d1; [t.x, t.y] = at(st, d1);
+    if (d1 >= st.len - 1e-6) {
+      if (st.buf) commit(st);
+      J.i++; J.d = 0;
+      if (J.i < J.strokes.length) { travel(t, J.strokes[J.i].pts[0], false); return; }
+      J.s.done = true; J.s.busy = null; finish(J.f); t.job = null; return;
+    }
+    if (budget < 1e-4) break;
+  }
+}
+
+/* ---------- drawing the tools ---------- */
+const SIL = {
+  pencil: [[0, 0], [24, -4.6], [152, -4.6], [160, -4], [160, 4], [152, 4.6], [24, 4.6]],
+  pen: [[0, -.9], [7, -1.1], [9, -2.6], [21, -4.3], [150, -5], [157, -4], [157, 4], [150, 5], [21, 4.3], [9, 2.6], [7, 1.1], [0, .9]],
+  bpen: [[0, 0], [9, -2.4], [16, -3.2], [22, -5], [146, -5.4], [152, -4.2], [152, 4.2], [146, 5.4], [22, 5], [16, 3.2], [9, 2.4]],
+  brushW: [[0, -9.5], [22, -10.6], [30, -9.8], [52, -6.8], [122, -5], [200, -6.2], [205, -4], [205, 4], [200, 6.2], [122, 5], [52, 6.8], [30, 9.8], [22, 10.6], [0, 9.5]],
+  brushR: [[0, 0], [6, -3.6], [16, -5.4], [24, -5], [40, -4.4], [110, -3.7], [182, -4.6], [186, -2.6], [186, 2.6], [182, 4.6], [110, 3.7], [40, 4.4], [24, 5], [16, 5.4], [6, 3.6]],
+  marker: [[0, -1.6], [4, -4.6], [11, -5.2], [16, -8.6], [118, -8.6], [126, -7.2], [126, 7.2], [118, 8.6], [16, 8.6], [11, 5.2], [4, 4.6], [0, 2.6]],
+  crayon: [[0, -1], [10, -5.4], [90, -5.4], [93, -4.6], [93, 4.6], [90, 5.4], [10, 5.4], [0, 1]],
+};
+
+function poly(g, p) { g.beginPath(); p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); }
+let LOOK = 'abcd'.includes(Q.get('look') || 'a') ? Q.get('look') || 'a' : 'a'; /* a: glossy, soft shadow (the approved one). b: cut paper, two flat tones, hard shadow. c: drawn, flat wash with an ink line, hatched shadow. d: matte, no shine, a contact shadow inside a wide soft one */
+function rect(g, x0, x1, y0, y1, col) {
+  if (LOOK !== 'a' && col.startsWith('rgba(255')) { if (LOOK === 'c') return; g.globalAlpha = LOOK === 'b' ? .55 : .3; g.fillStyle = col; g.fillRect(x0, y0, x1 - x0, y1 - y0); g.globalAlpha = 1; return; }
+  g.fillStyle = col; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+}
+const HW = { pencil: 4.6, cpencil: 4.6, pen: 5, bpen: 5.4, brushW: 6, brushR: 4.2, marker: 8.6, crayon: 5.4 }, LEN = { pencil: 160, pen: 157, bpen: 152, brushW: 205, brushR: 186, marker: 126, crayon: 93 };
+/* how long the tools are: `?len=` is the share of their first length (1 is as they were). Only the plain run of each barrel is taken in, so tips, ferrules and bands keep their shape */
+const LENF = clamp(+(Q.get('len') || .6) || .6, .35, 1), CUT = { pencil: [[30, 144]], pen: [[48, 94], [106, 148]], bpen: [[24, 110], [119, 144]], brushW: [[54, 198]], brushR: [[42, 180]], marker: [[18, 110]], crayon: [[26, 70]] }, KX = {};
+function XL(ty, x) { let o = x; for (const [a, b] of CUT[ty] || []) o -= (clamp(x, a, b) - a) * (1 - KX[ty]); return o; }
+for (const k in LEN) { const span = CUT[k].reduce((n, c) => n + c[1] - c[0], 0), want = Math.max(LEN[k] * LENF, Math.min(LEN[k], 66)); KX[k] = clamp((want - (LEN[k] - span)) / span, .1, 1); SIL[k] = SIL[k].map(([u, v]) => [XL(k, u), v]); LEN[k] = XL(k, LEN[k]); }
+SIL.cpencil = SIL.pencil; LEN.cpencil = LEN.pencil; CUT.cpencil = CUT.pencil; KX.cpencil = KX.pencil;
+function cyl(g, col, hw) {
+  if (LOOK === 'c') return tint(col, .1);
+  if (LOOK === 'b') { const q = g.createLinearGradient(0, -hw, 0, hw); q.addColorStop(0, tint(col, .12)); q.addColorStop(.6, tint(col, .12)); q.addColorStop(.6, shade(col, .78)); q.addColorStop(1, shade(col, .78)); return q; }
+  if (LOOK === 'd') { const q = g.createLinearGradient(0, -hw, 0, hw); q.addColorStop(0, tint(col, .2)); q.addColorStop(.45, col); q.addColorStop(1, shade(col, .66)); return q; }
+  const gr = g.createLinearGradient(0, -hw, 0, hw); gr.addColorStop(0, shade(col, .74)); gr.addColorStop(.28, tint(col, .3)); gr.addColorStop(.5, col); gr.addColorStop(1, shade(col, .58)); return gr; }
+function drawTool(t) {
+  const g = cx, l = t.lift, s = SPR * (1 + .07 * l), sx = t.x + PX - 2 * l, sy = t.y + scroll - 7 * l, c = Math.cos(t.ang), sn = Math.sin(t.ang), len = LEN[t.type];
+  /* cast shadow: the silhouette pushed down-right, nothing at the tip when it touches, more along the body and when lifted; drawn far off-canvas so only its blurred shadow lands */
+  const shOf = m => SIL[t.type].map(([u, v]) => { const k = l + (1 - l) * Math.pow(Math.max(0, u) / len, .8) * (t.wait > 0 || t.restLift === 0 && t.mode === 'idle' ? .25 : 1); return [sx + (u * c - v * sn) * s + ((7 + 16 * l) * k + 2 * l) * m, sy + (u * sn + v * c) * s + ((10 + 22 * l) * k + 7 * l) * m]; }), sh = shOf(1);
+  g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (LOOK === 'b') { poly(g, sh); g.fillStyle = `rgba(70,52,36,${.24 - .06 * l})`; g.fill(); }
+  else if (LOOK === 'c') { const bx = bbOf(sh); poly(g, sh); g.clip(); g.beginPath(); for (let k = bx[0] - (bx[3] - bx[1]); k < bx[2]; k += 3.2) { g.moveTo(k, bx[1]); g.lineTo(k + (bx[3] - bx[1]), bx[3]); } g.lineWidth = .9; g.strokeStyle = `rgba(60,54,50,${.5 - .15 * l})`; g.stroke(); }
+  else { g.translate(-5000, 0); g.fillStyle = '#000';
+    if (LOOK === 'd') { g.shadowColor = `rgba(45,32,20,${.17 - .04 * l})`; g.shadowBlur = (16 + 14 * l) * DPR; g.shadowOffsetX = 5000 * DPR; g.shadowOffsetY = 0; poly(g, shOf(1.5)); g.fill();
+      g.shadowColor = `rgba(45,32,20,${.34 * (1 - .8 * l)})`; g.shadowBlur = 2.2 * DPR; g.shadowOffsetX = 5000 * DPR; g.shadowOffsetY = 0; poly(g, shOf(.32)); g.fill(); }
+    else { g.shadowColor = `rgba(45,32,20,${.3 - .1 * l})`; g.shadowBlur = (5 + 9 * l) * DPR; g.shadowOffsetX = 5000 * DPR; poly(g, sh); g.fill(); } }
+  g.restore();
+  g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.translate(sx, sy); g.rotate(t.ang); g.scale(s, s);
+  const ty = t.type, body = { pencil: '#3e5c4f', cpencil: t.col, pen: '#2a2523', bpen: '#3b3f47', brushW: '#b0442f', brushR: '#2f4859', marker: '#ece8df', crayon: t.col }[ty];
+  const Xm = x => XL(ty, x), P = p => poly(g, p.map(q => [Xm(q[0]), q[1]])), Rc = (x0, x1, y0, y1, col) => rect(g, Xm(x0), Xm(x1), y0, y1, col), FR = (x, y, w, h) => g.fillRect(Xm(x), y, Xm(x + w) - Xm(x), h);
+  if (t === sel) { const m = inHand(); g.lineJoin = 'round'; poly(g, SIL[ty]); g.lineWidth = 9.4 + 2.6 * m; g.strokeStyle = 'rgba(38,39,44,.9)'; g.stroke(); g.lineWidth = 5.8; g.strokeStyle = '#f6f2e8'; g.stroke(); if (m > 0) { g.globalAlpha = m; g.strokeStyle = '#26272c'; g.stroke(); g.lineWidth = 2.6; g.strokeStyle = '#f6f2e8'; g.stroke(); g.globalAlpha = 1; } } /* a pale line kept next to the tool, so a dark tool does not sink into its ring */ /* chosen: a thin pale ring round it. In your hand, drawing: the ring goes dark and a little heavier, and stays so a moment after the mark */
+  poly(g, SIL[ty]); g.fillStyle = cyl(g, body, HW[ty]); g.fill();
+  if (ty === 'pencil' || ty === 'cpencil') {
+    P([[7, -1.4], [24, -4.6], [24, 4.6], [7, 1.4]]); g.fillStyle = cyl(g, '#e6c597', 4.6); g.fill();
+    P([[0, 0], [7.5, -1.5], [7.5, 1.5]]); g.fillStyle = ty === 'pencil' ? (t === held?.tool && t.pot > 1 ? shade(t.col, .85) : '#3b3a38') : shade(t.col, .85); g.fill();
+    Rc(24, 148, -1.7, -1.3, 'rgba(0,0,0,.16)'); Rc(24, 148, 1.5, 1.9, 'rgba(0,0,0,.2)'); Rc(24, 148, -3.4, -2.6, 'rgba(255,255,255,.22)');
+    g.fillStyle = cyl(g, '#c9a24c', 4.6); FR(148, -4.6, 8, 9.2); Rc(150.5, 151.5, -4.6, 4.6, 'rgba(0,0,0,.2)'); Rc(153, 154, -4.6, 4.6, 'rgba(0,0,0,.2)');
+    g.fillStyle = cyl(g, ty === 'pencil' ? '#e3988c' : shade(t.col, .7), 4.3); FR(156, -4.3, ty === 'pencil' ? 6 : 4, 8.6);
+  } else if (ty === 'pen') {
+    Rc(0, 7.5, -.9, .9, '#a9a9a6'); P([[7.5, -1.1], [9, -2.6], [21, -4.3], [21, 4.3], [9, 2.6], [7.5, 1.1]]); g.fillStyle = cyl(g, '#5c5653', 4); g.fill();
+    for (let x = 23; x < 46; x += 3) Rc(x, x + 1.2, -4.4, 4.4, 'rgba(255,255,255,.1)');
+    Rc(96, 104, -5, 5, '#e9e3d6'); Rc(46, 150, -3.6, -2.6, 'rgba(255,255,255,.22)');
+  } else if (ty === 'bpen') {
+    P([[0, 0], [9, -2.4], [16, -3.2], [16, 3.2], [9, 2.4]]); g.fillStyle = cyl(g, '#18181b', 3); g.fill();
+    P([[16, -3.2], [22, -5], [22, 5], [16, 3.2]]); g.fillStyle = cyl(g, '#8d8f93', 5); g.fill();
+    Rc(22, 146, -3.9, -2.9, 'rgba(255,255,255,.2)'); g.fillStyle = cyl(g, '#c9a24c', 5.4); FR(112, -5.4, 5, 10.8); Rc(60, 96, -1.2, 1.2, 'rgba(255,255,255,.14)');
+  } else if (ty === 'brushW') {
+    P([[0, -9.5], [22, -10.6], [30, -9.8], [30, 9.8], [22, 10.6], [0, 9.5]]); g.fillStyle = cyl(g, '#d7c19a', 10); g.fill();
+    P([[0, -9.5], [13, -10.2], [13, 10.2], [0, 9.5]]); g.fillStyle = cyl(g, t.col, 10); g.fill();
+    for (let y = -8; y <= 8; y += 2.6) Rc(0, 27, y, y + .5, 'rgba(70,50,30,.16)');
+    Rc(1, 11, -6.5, -5.3, 'rgba(255,255,255,.45)');
+    P([[30, -9.8], [52, -6.8], [52, 6.8], [30, 9.8]]); g.fillStyle = cyl(g, '#c7c6c0', 9); g.fill();
+    Rc(38, 39.2, -9, 9, 'rgba(0,0,0,.22)'); Rc(44, 45.2, -8, 8, 'rgba(0,0,0,.22)');
+  } else if (ty === 'brushR') {
+    P([[0, 0], [6, -3.6], [16, -5.4], [24, -5], [24, 5], [16, 5.4], [6, 3.6]]); g.fillStyle = cyl(g, '#8c6c4b', 5.4); g.fill();
+    P([[0, 0], [6, -3.6], [12, -4.8], [12, 4.8], [6, 3.6]]); g.fillStyle = cyl(g, t.col, 5); g.fill();
+    Rc(3, 10, -2.6, -1.8, 'rgba(255,255,255,.45)');
+    P([[24, -5], [40, -4.4], [40, 4.4], [24, 5]]); g.fillStyle = cyl(g, '#cbb36b', 5); g.fill();
+  } else if (ty === 'marker') {
+    P([[0, -1.6], [4, -4.6], [11, -5.2], [11, 5.2], [4, 4.6], [0, 2.6]]); g.fillStyle = cyl(g, shade(t.col, .88), 5); g.fill();
+    P([[11, -5.2], [16, -8.6], [16, 8.6], [11, 5.2]]); g.fillStyle = cyl(g, '#3a3a3d', 8); g.fill();
+    g.fillStyle = cyl(g, t.col, 8.6); FR(40, -8.6, 44, 17.2); FR(112, -8.6, 6, 17.2);
+    Rc(16, 118, -6.6, -5, 'rgba(255,255,255,.35)'); Rc(86, 87, -8.6, 8.6, 'rgba(0,0,0,.12)');
+  } else {
+    P([[18, -5.4], [78, -5.4], [78, 5.4], [18, 5.4]]); g.fillStyle = cyl(g, tint(t.col, .55), 5.4); g.fill();
+    Rc(22, 24, -5.4, 5.4, shade(t.col, .7)); Rc(72, 74, -5.4, 5.4, shade(t.col, .7)); Rc(30, 66, -1, 1, 'rgba(0,0,0,.12)');
+    Rc(10, 90, -3.9, -3, 'rgba(255,255,255,.25)');
+  }
+  if (LOOK === 'c') { poly(g, SIL[ty]); g.lineJoin = 'round'; g.lineWidth = 1.15 / s; g.strokeStyle = 'rgba(38,39,44,.85)'; g.stroke(); }
+  g.restore();
+}
+function hitTool(x, y, r = 30) {
+  let best = null, bd = r;
+  for (const t of tools) {
+    const len = LEN[t.type] * SPR, c = Math.cos(t.ang), s = Math.sin(t.ang);
+    for (const f of [0, .5, 1]) { /* now, and along the way it has just come */
+      const sx = lerp(t.x, t.hx ?? t.x, f) + PX - 2 * t.lift, sy = lerp(t.y, t.hy ?? t.y, f) + scroll - 7 * t.lift, u = clamp((x - sx) * c + (y - sy) * s, 0, len), px = sx + c * u, py = sy + s * u, d = Math.hypot(x - px, y - py) + u * .02 + f * 6;
+      if (d < bd) { bd = d; best = t; } }
+  }
+  return best;
+}
+
+/* ---------- you: tap a tool to choose it, tap a pot to load it, then draw anywhere and it comes to your hand ---------- */
+/* the pots hold only colours the picture already uses; what a mark becomes follows its colour */
+const POTS = [['graphite', 'road'], ['ink', 'fence'], ['water', 'water'], ['leaf', 'green'], ['meadow', 'grass'], ['wheat', 'field'], ['roof', 'roof']].map(([k, kind], i) => ({ i, col: PAL[k], kind }));
+const POT0 = { pencil: 0, pen: 1, bpen: 1, brushW: 2, brushR: 2, marker: 6, crayon: 3, cpencil: 5 }, POT_TOOL = ['pencil', 'pen', 'brushW', 'crayon', 'brushW', 'cpencil', 'marker'];
+let btns = [], btnT = -9, btnId = '';
+const inHand = () => held ? 1 : sel ? clamp(1 - (T - (sel.userT ?? -9)) / .5, 0, 1) : 0; /* 1 while you are drawing, falling away just after */
+let sel = null, pots = [], gest = null, pend = [], shapes = [], potBump = -1, potT = 0, SAFE = 0, hintA = 1, used = false;
+function layPots() {
+  const ph = SW < 700, r = ph ? 16.5 : 20, n = POTS.length, e = ph ? 8 : 12, gap = ph ? Math.min(47, (W - 24 - 2 * r - 2 * e) / (n + 1)) : 58, x0 = PX + W / 2 - gap * (n - 1) / 2, y = H - r - 13 - SAFE;
+  pots = POTS.map(p => ({ ...p, x: x0 + p.i * gap, y, r }));
+  btns = [{ id: 'reset', x: x0 - gap - e, y, r: r * .94 }, { id: 'share', x: x0 + gap * n + e, y, r: r * .94 }]; /* a fresh sheet on the left, the film of this one on the right */
+}
+const hitPot = (x, y) => { let b = null, bd = Infinity; for (const p of pots.concat(btns)) { const d = Math.hypot(x - p.x, y - p.y); if (d < p.r + 6 && d < bd) { bd = d; b = p; } } return b; };
+function pickPot(p) {
+  if (!sel) sel = tools.find(t => t.type === POT_TOOL[p.i]) || tools.find(t => POT0[t.type] === p.i) || tools[0];
+  sel.pot = p.i; potBump = p.i; potT = T; used = true;
+}
+/* the words for someone who has not touched it yet: put on after the film has taken its frame, so they are never in a film */
+function drawHint() { if (hintA <= .01) return; const g = cx; g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalAlpha = .5 * hintA; g.fillStyle = PAL.ink; g.font = '500 13px ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.fillText('tap a tool, tap a paint, draw anywhere', PX + W / 2, pots[0].y - pots[0].r - 15); g.restore(); }
+function drawPots() {
+  const g = cx, cur = sel ? sel.pot : -1, mine = inHand(); g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  for (const p of pots) {
+    const on = p.i === cur, bump = p.i === potBump ? Math.max(0, 1 - (T - potT) / .28) : 0, r = p.r * ((on ? 1.13 : 1) + .12 * Math.sin(bump * Math.PI)), x = p.x, y = p.y - (on ? 3 : 0);
+    const lin = (a, b) => { const q = g.createLinearGradient(x - r * .7, y - r * .7, x + r * .7, y + r * .7); q.addColorStop(0, a); q.addColorStop(1, b); return q; };
+    g.save(); g.shadowColor = 'rgba(45,32,20,.34)'; g.shadowBlur = (on ? 10 : 7) * DPR; g.shadowOffsetX = (on ? 4 : 3) * DPR; g.shadowOffsetY = (on ? 7 : 5) * DPR; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fillStyle = '#e9e4d8'; g.fill(); g.restore();
+    g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fillStyle = lin('#fdfaf3', '#b9b2a3'); g.fill();
+    g.beginPath(); g.arc(x, y, r * .81, 0, 6.3); g.fillStyle = lin('#9d9688', '#f3efe6'); g.fill();
+    g.beginPath(); g.arc(x, y + r * .03, r * .72, 0, 6.3); const pg = g.createRadialGradient(x - r * .26, y - r * .3, r * .04, x, y, r * .78); pg.addColorStop(0, tint(p.col, .3)); pg.addColorStop(.55, p.col); pg.addColorStop(1, shade(p.col, .76)); g.fillStyle = pg; g.fill();
+    g.beginPath(); g.ellipse(x - r * .27, y - r * .31, r * .2, r * .085, -.6, 0, 6.3); g.fillStyle = 'rgba(255,255,255,.5)'; g.fill();
+    if (on) { g.beginPath(); g.arc(x, y, r + 3.6 - .3 * mine, 0, 6.3); g.lineWidth = 1.7 + 1.3 * mine; g.strokeStyle = 'rgba(38,39,44,.88)'; g.stroke(); }
+  }
+  for (const p of btns) { /* the same enamel, with a sign in it where the paint would be */
+    const bump = p.id === btnId ? Math.max(0, 1 - (T - btnT) / .3) : 0, r = p.r * (1 + .12 * Math.sin(bump * Math.PI)), x = p.x, y = p.y, k = r / 16;
+    const lin = (a, b) => { const q = g.createLinearGradient(x - r * .7, y - r * .7, x + r * .7, y + r * .7); q.addColorStop(0, a); q.addColorStop(1, b); return q; };
+    g.save(); g.shadowColor = 'rgba(45,32,20,.34)'; g.shadowBlur = 7 * DPR; g.shadowOffsetX = 3 * DPR; g.shadowOffsetY = 5 * DPR; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fillStyle = '#e9e4d8'; g.fill(); g.restore();
+    g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fillStyle = lin('#fdfaf3', '#b9b2a3'); g.fill();
+    g.beginPath(); g.arc(x, y, r * .81, 0, 6.3); g.fillStyle = lin('#f9f6ee', '#e6e0d2'); g.fill();
+    g.save(); g.translate(x, y); g.scale(k, k); g.lineWidth = 1.75; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = 'rgba(38,39,44,.86)'; if (p.id === 'share' && !filmCan()) g.globalAlpha = .4; /* not until there is something to show */ g.beginPath();
+    if (p.id === 'reset') { /* start again: one turn back against the clock, ending in a solid head. A head made of two strokes went to a hook at this size */
+      const R0 = 6, a0 = -3.45, a1 = -8.48, bx = R0 * Math.cos(a1), by = R0 * Math.sin(a1), nx = Math.cos(a1), ny = Math.sin(a1), t = a1 - 1.5708, ux = Math.cos(t) * .955 - nx * .296, uy = Math.sin(t) * .955 - ny * .296;
+      g.strokeStyle = g.fillStyle = '#424346'; g.rotate(bump * 3); g.arc(0, 0, R0, a0, a1, true); g.stroke();
+      g.beginPath(); g.moveTo(bx + ux * 4.5, by + uy * 4.5); g.lineTo(bx + nx * 3.3, by + ny * 3.3); g.lineTo(bx - nx * 3.3, by - ny * 3.3); g.closePath(); g.lineWidth = .9; g.fill(); }
+    else { g.moveTo(0, 2.6); g.lineTo(0, -6.6); g.moveTo(-3.5, -3.2); g.lineTo(0, -6.8); g.lineTo(3.5, -3.2); g.moveTo(-5.6, 1.6); g.lineTo(-5.6, 6.4); g.lineTo(5.6, 6.4); g.lineTo(5.6, 1.6); }
+    g.stroke(); g.restore();
+  }
+  g.restore();
+}
+/* ---------- the two buttons beside the paints, and the film ---------- */
+/* the film is the sheet as it was played, from the first screen that has colour on it to the press: the tools at work, the one that is chosen, what you drew with it. It is made as the play goes, already video, so there is nothing to wait for when it is asked for. Up to half a minute of play it runs at the speed it was played; a longer play is the whole of it run faster, twice, four times, eight and so on, so the film is never longer than half a minute. Nothing is kept until the first blank screen has gone by, so it never opens on empty paper */
+const FILM_MAX = 30, FILM_MIN = 4, FILM_FPS = 30, FILM_TIERS = 7, MR_MAX = 20, rec = document.createElement('canvas'), rg = rec.getContext('2d');
+let REC = null;
+function reseed(n) { SEED = n === undefined ? (Math.random() * 1e9) | 0 : n; PAPER = makePaper(); GRAIN = makeGrain(); TEXDPR = 0; sid = 1; KCACHE.clear(); STAMPS.clear(); for (const k in MASK) delete MASK[k]; reset(); } /* everything that was made from the old seed is made again, so a reset is the same as opening the page afresh */
+const filmGate = () => scroll > H - FIRST + 110; /* the bare first screen has gone and the next is well under way */
+function filmMime() {
+  if (!window.MediaRecorder || !rec.captureStream) return null;
+  for (const m of ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.42E01F', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']) if (MediaRecorder.isTypeSupported(m)) return m;
+  return null;
+}
+/* two ways to keep it. Where the page may code video itself (a secure address) the same play is coded several times over at once, each coder taking frames half as often as the one before: one at full speed, one at twice, one at four times, up to sixty-four. A coder whose film has grown past the longest film allowed is closed and what it held let go, since a slower one now holds the whole play in less; the press takes the slowest-running coder that is left. Only the fastest of all, after half an hour, lets its oldest seconds go. Elsewhere (a plain http address, where the browser keeps the coder from the page) the play cannot be run faster, so the film is its last seconds only: two recorders run half that film's length apart, each started afresh when it has run the whole length, so the older one always holds between half a film and a whole one */
+function mrDrop(m) { m.dead = true; m.chunks.length = 0; try { if (m.mr.state !== 'inactive') m.mr.stop(); } catch (_) {} }
+function recClear() { const R = REC; if (!R) return; for (const m of R.mrs) mrDrop(m); R.mrs = []; }
+function tierEnd(t) { t.ok = false; t.gops = []; try { if (t.enc && t.enc.state !== 'closed') t.enc.close(); } catch (_) {} }
+function recPlain(R) { if (REC !== R) return; R.ok = false; R.mode = ''; R.mime = filmMime(); if (!R.mime) return; try { R.stream = rec.captureStream(FILM_FPS); R.mode = 'mr'; R.ok = true; } catch (_) {} }
+function recInit() {
+  if (REC) { recClear(); for (const t of REC.tiers) tierEnd(t); if (REC.stream) for (const t of REC.stream.getTracks()) t.stop(); }
+  const w = 720, h = Math.round(Math.min(16 / 9, H * .86 / W) * w / 2) * 2; rec.width = w; rec.height = h; /* the lower part of the screen, 9 by 16 on a phone: the strip at the top where the paper is still bare is left out */
+  const R = REC = { w, h, mode: '', ok: false, tiers: [], clock: 0, last: -1, mrs: [], mime: null, stream: null };
+  if (!window.VideoEncoder || !window.VideoFrame || Q.get('film') === 'mr') { recPlain(R); return; }
+  (async () => {
+    for (const codec of ['avc1.42E028', 'avc1.4D0028', 'avc1.640028']) { /* the plainest kind first: every frame in the order it was drawn */
+      const cfg = { codec, width: w, height: h, bitrate: 6e6, framerate: FILM_FPS, avc: { format: 'avc' } };
+      try { const q = await VideoEncoder.isConfigSupported(cfg); if (REC !== R) return; if (!q.supported) continue; } catch (_) { continue; }
+      for (let k = 0; k < FILM_TIERS; k++) { const t = { k, div: 1 << k, enc: null, ok: true, hold: false, gops: [], desc: null, cs: null, last: -1, n: 0 };
+        try { t.enc = new VideoEncoder({ output: (ch, meta) => recOut(R, t, ch, meta), error: () => { tierEnd(t); if (REC === R && !R.tiers.some(q => q.ok)) recPlain(R); } }); t.enc.configure(cfg); R.tiers.push(t); } catch (_) { tierEnd(t); break; } } /* a phone that will not give so many coders gets as many as it will */
+      if (R.tiers.length) { R.mode = 'wc'; R.ok = true; return; }
+    }
+    recPlain(R);
+  })();
+}
+function recOut(R, t, ch, meta) {
+  if (REC !== R || !t.ok) return; const dc = meta && meta.decoderConfig;
+  if (dc && dc.description) { const d = dc.description; t.desc = new Uint8Array(d.buffer ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d.slice(0)); t.cs = dc.colorSpace || null; }
+  const d = new Uint8Array(ch.byteLength); ch.copyTo(d), L = t.gops;
+  if (ch.type === 'key') { L.push({ t: ch.timestamp, s: [] });
+    if (!t.hold && ch.timestamp - L[0].t > FILM_MAX * 1e6) { /* this one's film has grown too long */
+      if (R.tiers.some(q => q.ok && q.k > t.k)) { tierEnd(t); return; } /* a faster one holds the whole play: this one is done with */
+      while (L.length > 2 && ch.timestamp - L[1].t >= FILM_MAX * 1e6) L.shift(); } } /* the fastest of all: its oldest second goes */
+  const gp = L[L.length - 1]; if (gp) gp.s.push({ d, t: ch.timestamp, key: ch.type === 'key' });
+}
+/* the sheet as it is on the screen now, into the film */
+function recDraw() { const R = REC, k = W / R.w; rg.drawImage(cv, PX * DPR, (H - R.h * k) * DPR, W * DPR, R.h * k * DPR, 0, 0, R.w, R.h); }
+function recFrame(dt) {
+  const R = REC; if (!R || !R.ok || !filmGate()) return;
+  R.clock += dt;
+  if (R.mode === 'mr') { const L = R.mrs; if (R.clock - R.last < 1 / FILM_FPS - .004) return; R.last = R.clock; recDraw();
+    if (!L.length || R.clock - L[L.length - 1].t0 >= MR_MAX / 2) try { const m = { t0: R.clock, chunks: [], dead: false, mr: new MediaRecorder(R.stream, { mimeType: R.mime, videoBitsPerSecond: 6e6 }) };
+      m.mr.ondataavailable = e => { if (!m.dead && e.data && e.data.size) m.chunks.push(e.data); }; m.mr.start(); L.push(m); if (L.length > 2) mrDrop(L.shift()); } catch (_) { R.ok = false; }
+    return; }
+  let base = null;
+  for (const t of R.tiers) { const per = t.div / FILM_FPS; /* each coder at its own pace, on its own clock: the play's clock divided by its speed */
+    if (!t.ok || R.clock - t.last < per - .004 || t.enc.encodeQueueSize > 2) continue; /* a frame the coder has no room for is let go */
+    t.last = t.last < 0 || R.clock - t.last > per * 1.5 ? R.clock : t.last + per;
+    let vf = null;
+    try { if (!base) { recDraw(); base = new VideoFrame(rec, { timestamp: 0 }); } vf = new VideoFrame(base, { timestamp: Math.round(R.clock / t.div * 1e6) }); t.enc.encode(vf, { keyFrame: t.n % FILM_FPS === 0 }); t.n++; } catch (_) { tierEnd(t); if (!R.tiers.some(q => q.ok)) recPlain(R); }
+    if (vf) vf.close(); }
+  if (base) base.close();
+}
+/* which coder's film it is to be: the slowest-running one that still holds the play from its start; and where in it the film begins (its start, but for the fastest of all once that has run past the longest film) */
+const tierEndT = t => { const g = t.gops[t.gops.length - 1]; return g.s[g.s.length - 1].t; };
+function recTier() { const L = REC.tiers.filter(t => t.ok && t.desc && t.gops.length && t.gops[0].s.length); for (let i = 0; i < L.length; i++) if (i === L.length - 1 || tierEndT(L[i]) - L[i].gops[0].t <= FILM_MAX * 1e6) return L[i]; return null; }
+function recFrom(t) { const L = t.gops, end = tierEndT(t); let i = 0; while (i < L.length - 1 && end - L[i].t > FILM_MAX * 1e6) i++; return i; }
+function recPick(t) { return t.gops.slice(recFrom(t)).flatMap(q => q.s); }
+const recDur = () => { const R = REC; if (!R || !R.ok) return 0; if (R.mode === 'mr') return R.mrs.length ? R.clock - R.mrs[0].t0 : 0; const t = recTier(); return t ? (tierEndT(t) - t.gops[recFrom(t)].t) / 1e6 : 0; };
+const filmCan = () => filmGate() && (!(REC && REC.ok) || recDur() >= FILM_MIN);
+/* the kept frames written out as a plain mp4: the index first, then the frames, so it opens anywhere and at once */
+function mux(R, T, S) {
+  const u32 = n => [n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255], u16 = n => [n >> 8 & 255, n & 255], str = t => [...t].map(c => c.charCodeAt(0)), Z = n => new Array(n).fill(0);
+  const box = (type, ...parts) => { let n = 8; for (const q of parts) n += q.length; const o = new Uint8Array(n); o.set(u32(n)); o.set(str(type), 4); let k = 8; for (const q of parts) { o.set(q, k); k += q.length; } return o; };
+  const full = (type, flags, ...parts) => box(type, u32(flags), ...parts);
+  const TS = 90000, t = S.map(q => Math.round((q.t - S[0].t) * .09)), dl = t.map((v, i) => i < t.length - 1 ? Math.max(1, t[i + 1] - v) : 0); dl[dl.length - 1] = dl.length > 1 ? dl[dl.length - 2] : 3000;
+  const dur = dl.reduce((a, b) => a + b, 0), runs = []; for (const d of dl) { const l = runs[runs.length - 1]; if (l && l[1] === d) l[0]++; else runs.push([1, d]); }
+  const keys = []; S.forEach((q, i) => { if (q.key) keys.push(i + 1); }); let size = 0; for (const q of S) size += q.d.length;
+  const MAT = [0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000].flatMap(u32), cs = T.cs, CP = { bt709: 1, smpte170m: 6, bt470bg: 5 }, CT = { bt709: 1, smpte170m: 6, 'iec61966-2-1': 13 }, CM = { bt709: 1, smpte170m: 6, bt470bg: 5, rgb: 0 };
+  const colr = cs && CP[cs.primaries] !== undefined && CT[cs.transfer] !== undefined && CM[cs.matrix] !== undefined ? box('colr', str('nclx'), u16(CP[cs.primaries]), u16(CT[cs.transfer]), u16(CM[cs.matrix]), [cs.fullRange ? 128 : 0]) : [];
+  const ftyp = box('ftyp', str('isom'), u32(512), str('isomiso2avc1mp41'));
+  const moov = off => box('moov',
+    full('mvhd', 0, u32(0), u32(0), u32(TS), u32(dur), u32(0x10000), u16(0x100), Z(10), MAT, Z(24), u32(2)),
+    box('trak',
+      full('tkhd', 3, u32(0), u32(0), u32(1), u32(0), u32(dur), Z(8), u16(0), u16(0), u16(0), u16(0), MAT, u32(R.w * 65536), u32(R.h * 65536)),
+      box('mdia', full('mdhd', 0, u32(0), u32(0), u32(TS), u32(dur), u16(0x55c4), u16(0)), full('hdlr', 0, u32(0), str('vide'), Z(12), str('VideoHandler'), [0]),
+        box('minf', full('vmhd', 1, u16(0), Z(6)), box('dinf', full('dref', 0, u32(1), full('url ', 1))),
+          box('stbl',
+            full('stsd', 0, u32(1), box('avc1', Z(6), u16(1), Z(16), u16(R.w), u16(R.h), u32(0x480000), u32(0x480000), u32(0), u16(1), Z(32), u16(24), u16(0xffff), box('avcC', T.desc), colr)),
+            full('stts', 0, u32(runs.length), runs.flatMap(r => u32(r[0]).concat(u32(r[1])))), full('stss', 0, u32(keys.length), keys.flatMap(u32)),
+            full('stsc', 0, u32(1), u32(1), u32(S.length), u32(1)), full('stsz', 0, u32(0), u32(S.length), S.flatMap(q => u32(q.d.length))), full('stco', 0, u32(1), u32(off)))))));
+  const m = moov(ftyp.length + moov(0).length + 8);
+  return new Blob([ftyp, m, new Uint8Array(u32(size + 8).concat(str('mdat'))), ...S.map(q => q.d)], { type: 'video/mp4' });
+}
+const filmEl = document.getElementById('film'), pv = document.getElementById('pv'), pi = document.getElementById('pi'), fS = document.getElementById('fs'), fX = document.getElementById('fx');
+function startFilm() {
+  if (film || !filmCan()) return; /* nothing on the sheet yet: nothing to film */
+  for (let k = 0; held && k < 400; k++) { held.up = true; heldStep(.05); } gest = null;
+  const R = REC, f = film = { blob: null, ext: 'mp4', seed: SEED, canShare: false, url: null };
+  const pic = () => { if (film !== f) return; f.ext = 'png'; render(); recDraw(); rec.toBlob(b => { if (film !== f) return; if (!b) { endFilm(); return; } f.blob = b; filmReady(); }, 'image/png'); }; /* no video to be had: the sheet as it is now, as a picture */
+  if (R.ok && R.mode === 'mr') { const m = R.mrs.shift(), mr = m.mr; f.ext = R.mime.startsWith('video/mp4') ? 'mp4' : 'webm'; /* the older of the two is the film; the other is let go, and both begin again when the sheet does */
+    mr.onstop = () => { if (film !== f) return; f.blob = new Blob(m.chunks, { type: R.mime.split(';')[0] }); if (f.blob.size) filmReady(); else pic(); }; try { mr.stop(); } catch (_) { pic(); } recClear(); }
+  else if (R.ok) { const t = recTier(); if (!t) pic(); else { t.hold = true; f.speed = t.div; t.enc.flush().then(() => { if (film !== f) return; f.blob = mux(R, t, recPick(t)); filmReady(); }).catch(pic); } } /* held: it is not to be closed for running long while its film is being written */
+  else pic();
+}
+function filmFile() { const f = film; return new File([f.blob], `draw-along-${f.seed}.${f.ext}`, { type: f.blob.type }); }
+function filmReady() {
+  const f = film, v = f.ext !== 'png', el = v ? pv : pi; try { f.canShare = !!(navigator.canShare && navigator.canShare({ files: [filmFile()] })); } catch (_) { f.canShare = false; }
+  f.url = URL.createObjectURL(f.blob); pv.style.aspectRatio = pi.style.aspectRatio = `${REC.w}/${REC.h}`; el.src = f.url; if (v) { const q = pv.play(); if (q && q.catch) q.catch(() => {}); }
+  filmEl.className = (v ? 'vid ' : 'pic ') + (f.canShare ? 'share' : 'save'); filmEl.hidden = false;
+}
+function endFilm() {
+  const f = film; if (!f) return; film = null; filmEl.hidden = true; pv.pause(); pv.removeAttribute('src'); pv.load(); pi.removeAttribute('src'); if (f.url) URL.revokeObjectURL(f.url);
+  if (REC) for (const t of REC.tiers) { t.n = 0; t.hold = false; } last = performance.now(); /* the film goes on from here, on a whole frame */
+}
+fX.addEventListener('click', endFilm);
+document.addEventListener('visibilitychange', () => { if (document.hidden) recClear(); }); /* a recorder would go on counting the time away as a still picture */
+fS.addEventListener('click', () => {
+  const f = film; if (!f || !f.blob) return; const file = filmFile();
+  if (f.canShare) { navigator.share({ files: [file] }).catch(() => {}); return; } /* the phone's own share sheet, where the page is allowed it */
+  const a = document.createElement('a'), u = URL.createObjectURL(file); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+});
+
+function userStyle(t) {
+  const p = [[t.x, t.y]], pot = POTS[t.pot], c = pot.col, grey = pot.i < 2;
+  const st = { pencil: () => grey ? S('pencil', p, { col: c, w: 1.9, a: .8 }) : S('cpencil', p, { col: c, w: 2.3, a: .8 }), cpencil: () => grey ? S('pencil', p, { col: c, w: 2.1, a: .8 }) : S('cpencil', p, { col: c, w: 2.5, a: .78 }),
+    pen: () => S('pen', p, { col: c, w: 1.5 }), bpen: () => S('bpen', p, { col: c, w: 4.6 }),
+    brushW: () => S('wash', p, { col: c, w: 26 }), brushR: () => S('round', p, { col: c, w: 11 }), marker: () => S('marker', p, { col: c, w: 13 }), crayon: () => S('crayon', p, { col: c, w: 8.5, texA: .62 }) }[t.type]();
+  st.live = true; st.ukind = pot.kind === 'fence' && t.type === 'bpen' ? 'rail' : pot.kind; return st;
+}
+function nearestTool(x, y) { let b = null, bd = Infinity; for (const t of tools) { const d = Math.hypot(t.x + PX - x, t.y + scroll - y); if (d < bd) { bd = d; b = t; } } return b; }
+/* a press on the sheet: the chosen tool leaves what it was doing and flies to the finger; the path is kept from where the finger went down */
+function begin(pid, x, y, t) {
+  sel = t; dropJob(t, true); t.wait = 0; used = true;
+  const p = [clamp(x - PX, -3, W + 3), y - scroll];
+  held = { tool: t, pid, px: x, py: y, path: [p], plen: 0, i: 1, st: null, fly: 0, fx: t.x, fy: t.y, fl: t.lift, dur: clamp(Math.hypot(p[0] - t.x, p[1] - t.y) / 4200, .11, .19), up: false };
+  t.mode = 'held'; t.col = POTS[t.pot].col; cv.className = 'held';
+}
+function addPt(h, x, y) { const p = [clamp(x - PX, -3, W + 3), y - scroll], q = h.path[h.path.length - 1], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < 1.4) return; h.path.push(p); h.plen += d; }
+function heldStep(dt) {
+  const h = held, t = h.tool;
+  if (!h.up) addPt(h, h.px, h.py); /* the paper moves under a finger that is still */
+  t.ang += (t.bang - t.ang) * (1 - Math.exp(-dt * 10)); t.col = POTS[t.pot].col;
+  if (h.fly < 1) {
+    h.fly = Math.min(1, h.fly + dt / h.dur); const e = ease(h.fly), p = h.path[0];
+    t.x = lerp(h.fx, p[0], e); t.y = lerp(h.fy, p[1], e); t.lift = lerp(h.fl, 0, h.fly) + .6 * Math.sin(Math.PI * h.fly);
+    if (h.fly < 1) return;
+    t.lift = 0; t.x = p[0]; t.y = p[1]; h.st = userStyle(t); renderPiece(h.st, 0, 0);
+  }
+  /* it draws the path from its start and catches the finger up: the further behind, the faster */
+  const st = h.st; let budget = (900 + 11 * (h.plen - st.len)) * dt;
+  while (budget > 0 && h.i < h.path.length) {
+    const a = st.pts[st.pts.length - 1], b = h.path[h.i], d = Math.hypot(b[0] - a[0], b[1] - a[1]); let p = b;
+    if (d > budget) { const k = budget / d; p = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; } else h.i++;
+    const dl = Math.min(d, budget); budget -= Math.max(dl, .01); if (dl < .01) continue;
+    st.pts.push(p); st.cum.push(st.len + dl); const d0 = st.len; st.len += dl; renderPiece(st, d0, st.len);
+  }
+  [t.x, t.y] = st.pts[st.pts.length - 1];
+  if (h.up && h.i >= h.path.length) {
+    held = null; cv.className = ''; t.mode = 'idle'; t.idleT = 0; t.lift = .4; t.userT = T; if (st.buf) commit(st);
+    const buf = DEF[st.style].buf, S4 = st.len > 3 ? resample(st.pts, 4) : [st.pts[0]], r = Math.max(4, buf ? st.w * .5 : 2.5);
+    pend.push({ st, kind: st.ukind, S: S4, r, w: buf === 'flat' ? st.w * .5 : buf ? st.w * .45 : 2, T, bb: bbOf(S4) });
+  }
+}
+/* marks wait a moment before they are answered, so that going over a place again is read as one thing */
+const bbTouch = (a, b, m) => a[0] - m < b[2] && a[2] + m > b[0] && a[1] - m < b[3] && a[3] + m > b[1];
+function settle() {
+  for (let k = 0; k < pend.length; k++) { const it = pend[k]; if (T - it.T < .85) continue;
+    /* everything of this colour that lies on it, or on what lies on it, is read with it: a pile of strokes is one place, two that cross are one stream */
+    const grp = [it]; for (let grew = true; grew;) { grew = false; for (const j of pend) if (!grp.includes(j) && j.kind === it.kind && grp.some(q => bbTouch(q.bb, j.bb, j.r + q.r)) && (share(j.S, grp, j.r) > .02 || share(grp.flatMap(q => q.S), [j], it.r) > .02)) { grp.push(j); grew = true; } }
+    if (grp.some(j => T - j.T < .85)) continue; /* still being added to */
+    if (held && POTS[held.tool.pot].kind === it.kind.replace('rail', 'fence')) { const hb = bbOf(held.path); if (grp.some(j => bbTouch(j.bb, hb, j.r + 30))) continue; }
+    grp.sort((a, b) => a.T - b.T); pend = pend.filter(j => !grp.includes(j)); k = -1; place(grp); }
+  if (shapes.length > 40 || (shapes.length && shapes[0].bb[1] + scroll > H + 90)) shapes = shapes.filter(s => s.bb[1] + scroll < H + 90);
+}
+/* how much of one set of points lies on marks already down */
+function share(A, strokes, ra) {
+  let n = 0;
+  for (const p of A) { let hit = false; for (const s of strokes) { if (p[0] < s.bb[0] - s.r - ra || p[0] > s.bb[2] + s.r + ra || p[1] < s.bb[1] - s.r - ra || p[1] > s.bb[3] + s.r + ra) continue; const rr = (s.r + ra * .5 + 3) ** 2; for (const q of s.S) if ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 < rr) { hit = true; break; } if (hit) break; } if (hit) n++; }
+  return n / A.length;
+}
+function place(grp) {
+  let strokes = grp; const kind = grp[0].kind, S0 = grp.flatMap(q => q.S), r0 = Math.max(...grp.map(q => q.r)), bb0 = bbOf(S0);
+  for (let n = shapes.length - 1; n >= 0; n--) {
+    const sh = shapes[n]; if (sh.kind !== kind || !bbTouch(sh.bb, bb0, r0 + 4)) continue;
+    const s = share(S0, sh.strokes, r0), back = s > .25 ? 0 : share(sh.strokes.flatMap(q => q.S), grp, sh.r);
+    if (s > .7) return; /* gone over again: more paint, nothing new to say */
+    if (s > .25 || back > .5) { for (const f of sh.feats) f.dead = true; zones = zones.filter(z => !sh.zs.includes(z)); strokes = sh.strokes.concat(strokes); shapes.splice(n, 1); }
+  }
+  build(kind, strokes);
+}
+/* the line a hand meant: the path with every return over its own ground left out, the parts that are left joined end to end */
+function spines(list, rr) {
+  const kept = [], runs = [], rr2 = rr * rr;
+  for (const S4 of list) { let cur = null, gap = 0, gapPts = [];
+    for (const p of S4) {
+      let fresh = true;
+      for (let i = kept.length - 1; i >= 0; i--) { const q = kept[i], d2 = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2; if (d2 >= rr2) continue;
+        if (q[2] === cur && cur) { const along = (cur.length - q[3] + gap) * 4; if (along < 2 * rr + 10 && d2 > (.55 * along) ** 2) continue; } /* just behind on the same pass, and still moving away */
+        fresh = false; break; }
+      if (fresh) {
+        if (!cur) { cur = []; runs.push(cur); }
+        else if (gap > 0) { if (gap * 4 <= 2.6 * rr + 8) cur.push(...gapPts); else { cur = []; runs.push(cur); } }
+        gap = 0; gapPts = []; kept.push([p[0], p[1], cur, cur.length]); cur.push(p);
+      } else if (cur) { gap++; gapPts.push(p); }
+    }
+  }
+  let rs = runs.filter(q => q.length > 1).sort((a, b) => polyLen(b) - polyLen(a)); if (!rs.length) return [];
+  let main = rs.shift(), J = 2.6 * rr + 8, moved = true;
+  while (moved) { moved = false;
+    for (let i = 0; i < rs.length; i++) { const o = rs[i], a = main[0], b = main[main.length - 1], c = o[0], d = o[o.length - 1];
+      if (dist(b, c) < J) main = main.concat(o); else if (dist(b, d) < J) main = main.concat(o.slice().reverse()); else if (dist(a, d) < J) main = o.concat(main); else if (dist(a, c) < J) main = o.slice().reverse().concat(main); else continue;
+      rs.splice(i, 1); moved = true; break; } }
+  return [main, ...rs];
+}
+/* the outer edge of a filled grid, walked once round */
+function contour(m, gw, gh) {
+  let s = -1; for (let i = 0; i < m.length; i++) if (m[i]) { s = i; break; } if (s < 0) return [];
+  const dx = [1, 1, 0, -1, -1, -1, 0, 1], dy = [0, 1, 1, 1, 0, -1, -1, -1], out = [], x0 = s % gw, y0 = (s / gw) | 0;
+  let x = x0, y = y0, from = 5, first = -1, n = 0;
+  for (;;) { let k = 0, q = 0;
+    for (; k < 8; k++) { q = (from + k) % 8; const nx = x + dx[q], ny = y + dy[q]; if (nx >= 0 && ny >= 0 && nx < gw && ny < gh && m[ny * gw + nx]) break; }
+    if (k === 8) break;
+    if (x === x0 && y === y0) { if (first < 0) first = q; else if (q === first) break; }
+    out.push([x, y]); x += dx[q]; y += dy[q]; from = q % 2 ? (q + 5) % 8 : (q + 6) % 8;
+    if (++n > 30000) break; }
+  return out;
+}
+function roundLoop(C) { let q = C; for (let k = 0; k < 3; k++) q = q.map((v, i) => { const a = q[(i - 1 + q.length) % q.length], b = q[(i + 1) % q.length]; return [(a[0] + 2 * v[0] + b[0]) / 4, (a[1] + 2 * v[1] + b[1]) / 4]; }); return q.filter((_, i) => i % 2 === 0); }
+const polyArea = P => { let a = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) a += (P[j][0] + P[i][0]) * (P[j][1] - P[i][1]); return a / 2; };
+/* every stretch of a straight line that lies inside a shape, hollows and all */
+function spans(poly, ang, sp, ph = .5) {
+  const c = Math.cos(-ang), s = Math.sin(-ang), P = poly.map(([x, y]) => [x * c - y * s, x * s + y * c]), ci = Math.cos(ang), si = Math.sin(ang), back = (x, y) => [x * ci - y * si, x * si + y * ci], o = [];
+  let y0 = Infinity, y1 = -Infinity; for (const p of P) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } let flip = false;
+  for (let y = y0 + sp * ph; y < y1; y += sp) { const xs = [];
+    for (let k = 0; k < P.length; k++) { const p = P[k], q = P[(k + 1) % P.length]; if ((p[1] <= y) !== (q[1] <= y)) xs.push(p[0] + (y - p[1]) / (q[1] - p[1]) * (q[0] - p[0])); }
+    xs.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < xs.length; k += 2) if (xs[k + 1] - xs[k] > 5) o.push(flip ? [back(xs[k + 1], y), back(xs[k], y)] : [back(xs[k], y), back(xs[k + 1], y)]);
+    flip = !flip; }
+  return o;
+}
+function tuft(B, p, R) { const col = R() < .5 ? PAL.leaf : PAL.leaf2, nb = 2 + Math.floor(R() * 3), ln = (R() - .5) * 3.4; for (let k = 0; k < nb; k++) { const u = k - (nb - 1) / 2; B.cpencil.push(S('cpencil', [[p[0] + u * 2.1, p[1] + 2], [p[0] + u * 3.4 + ln, p[1] - 2.5 - 4.5 * R()]], { col, a: .7, anchor: p })); } }
+function flowers(B, p, R) { const col = [PAL.poppy, PAL.butter, PAL.violet, PAL.poppy][Math.floor(R() * 4)]; for (let n = 5 + Math.floor(R() * 5); n > 0; n--) { const a = R() * 6.28, d = 12 * Math.sqrt(R()); dab(B, p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d, col, 3.4 + 1.2 * R(), R); } }
+function rockMark(B, x, y, R) { const s = 3.5 + 5 * R(), fl = R() < .5 ? 1 : -1, t1 = .4 + .5 * R(); B.bpen.push(S('bpen', [[x - s * fl, y + s * .5], [x - s * .2 * fl, y - s * t1], [x + s * .5 * fl, y - s * .1], [x + s * fl, y + s * .6]], { w: 2 })); B.pen.push(S('pen', [[x - s * .2 * fl, y - s * t1], [x - s * .1 * fl, y + s * .4]], { a: .6, w: .8 })); }
+/* a single touch of the tool */
+function dotRecipe(kind, B, c, r, R, id, col) {
+  const [x, y] = c, big = r >= 6;
+  if (kind === 'water') { B.pencil.push(S('pencil', loop(x, y, r + 2.5, 1.08, R() * 6.28, .25, id), { a: .5 })); B.pen.push(S('pen', [[x - 4, y], [x - 1.5, y - 1.4], [x + 1, y], [x + 3.5, y - 1.4]], { a: .5, w: .85 })); }
+  else if (kind === 'green') { if (big) { B.marker.push(S('marker', arc(x + r * .16, y + r * .2, r * .9, .05, 1.65, .1, id), { col: PAL.treeShade, w: clamp(r * .5, 3.5, 6), a: .5, nib: .9 })); B.pen.push(S('pen', arc(x, y, r * 1.02, -.5 + R() * .4, 1.9 + R() * .5, .28, id), { a: .6, w: .8 })); } else tree(B, x, y, 8 + 3 * R(), R, { sk: 0 }); }
+  else if (kind === 'grass') { tuft(B, [x - 5, y + 3], R); tuft(B, [x + 5, y - 2], R); if (R() < .6) flowers(B, [x, y - 10], R); }
+  else if (kind === 'field') { B.pencil.push(S('pencil', loop(x, y, r + 2, 1.1, R() * 6.28, .2, id), { a: .5 })); B.pen.push(S('pen', spiral(x, y, Math.max(3, r * .6), R() * 6.28), { a: .5, w: .8 })); B.cpencil.push(S('cpencil', arc(x + 1.5, y + 2, r + 3, .1, 1.5, .1, id), { col: PAL.shade, a: .5, w: 2 })); }
+  else if (kind === 'roof') house(B, x, y, big ? r * 2 + 6 : 20, big ? r * 1.5 + 4 : 13, (R() - .5) * .8, R, { noRoof: big, col });
+  else if (kind === 'fence' || kind === 'rail') { for (let k = 0; k < 3; k++) { const bx = x + (R() - .5) * 28, by = y - 9 - R() * 16, s = 2.5 + 2 * R(); B.pen.push(S('pen', [[bx - s, by - s * .5], [bx, by], [bx + s, by - s * .6]], { w: .9, a: .7 })); } }
+  else { B.pencil.push(S('pencil', loop(x, y, r + 3, 1.1, R() * 6.28, .4, id), { a: .5 })); B.cpencil.push(S('cpencil', arc(x + 1, y + 1.5, r + 4, .2, 1.4, .1, id), { col: '#8a8f78', a: .55, w: 2 })); }
+}
+/* a place worked over, or a ring closed round a place: one outline, and what belongs inside it */
+function patchRecipe(kind, B, P, o, R) {
+  const { c, col, id, hollow, area } = o, n = P.length, b = bbOf(P);
+  const ins = (x, y, m = 0) => pip(P, x, y) && (!m || [[m, 0], [-m, 0], [0, m], [0, -m]].every(([u, v]) => pip(P, x + u, y + v)));
+  const edge = (f, a = .5) => { const k0 = Math.floor(R() * n), run = [], N = Math.min(n + 3, Math.round(n * f)); for (let i = 0; i <= N; i++) run.push(P[(k0 + i) % n]); B.pencil.push(S('pencil', hand(run, .9, id, 5), { a })); };
+  const grid = (sp, m, fn) => { for (let y = b[1] + sp * .5; y < b[3]; y += sp) for (let x = b[0] + sp * .5; x < b[2]; x += sp) { const px = x + (R() - .5) * sp * .6, py = y + (R() - .5) * sp * .6; if (ins(px, py, m)) fn(px, py); } };
+  const some = (k, m) => { const out = []; for (let t = 0; t < k * 10 && out.length < k; t++) { const x = lerp(b[0], b[2], R()), y = lerp(b[1], b[3], R()); if (ins(x, y, m) && out.every(q => dist(q, [x, y]) > m * 2 + 6)) out.push([x, y]); } return out; };
+  const outward = (i, d) => { const p = P[(i + n) % n], a = P[(i - 1 + n) % n], q = P[(i + 1) % n]; let nx = q[1] - a[1], ny = a[0] - q[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; if (pip(P, p[0] + nx * 3, p[1] + ny * 3)) { nx = -nx; ny = -ny; } return [p[0] + nx * d, p[1] + ny * d, nx, ny]; };
+  if (kind === 'water') {
+    if (hollow) { const fill = []; for (const [p, q] of spans(P, o.th, 16, R())) { const dd = dist(p, q), k = Math.min(.45, 13 / Math.max(dd, 1)); if (dd > 30) fill.push(mix(p, q, k), mix(p, q, 1 - k)); } if (fill.length > 1) B.wash.push(S('wash', fill, { col: PAL.water, w: 22, a: .5, dry: 1 })); } /* one pass to and fro, so it dries as one even layer */
+    edge(1, .5);
+    const k0 = Math.floor(R() * n), deep = []; for (let i = 0; i < n * .32; i++) { const q = outward(k0 + i, -5.5); deep.push([q[0], q[1]]); } if (deep.length > 3) B.round.push(S('round', deep, { col: PAL.deep, w: 4.6, a: .4 }));
+    for (const p of some(clamp(Math.round(area / 1800), 1, 5), 6)) B.pen.push(S('pen', [[p[0] - 5, p[1]], [p[0] - 2, p[1] - 1.6], [p[0] + 1, p[1]], [p[0] + 4, p[1] - 1.6]], { a: .5, w: .85 }));
+    const q = outward(Math.floor(R() * n), 2); for (let k = -2; k <= 2; k++) B.cpencil.push(S('cpencil', [[q[0] + k * 2, q[1] + 3], [q[0] + k * 3.2, q[1] - 6 - Math.abs(k)]], { col: PAL.leaf, a: .7 }));
+  } else if (kind === 'green') {
+    const sp = Math.max(15, Math.sqrt(area / 38)), big = Math.min(1.5, sp / 15); /* a big scribble gets bigger trees, not more of them: about forty at most, so the wood is done before it leaves */
+    let k = 0; grid(sp, 3 * big, (x, y) => { tree(B, x, y, (7.5 + 4 * R()) * big, R, { sk: .5 }); k++; }); if (!k) tree(B, c[0], c[1], 8 + 3 * R(), R, { sk: .5 });
+  } else if (kind === 'grass') {
+    for (const p of some(clamp(Math.round(area / 420), 3, 16), 3)) tuft(B, p, R);
+    for (const p of some(clamp(Math.round(area / 2600), 1, 3), 8)) flowers(B, p, R);
+    if (area > 5200) for (const p of some(2 + Math.floor(R() * 3), 7)) sheep(B, p[0], p[1], R);
+  } else if (kind === 'field') {
+    if (hollow) for (const [p, q] of spans(P, o.th, 24, R())) if (dist(p, q) > 12 && R() < .85) line(B, 'wash', [mix(p, q, .06), mix(p, q, .94)], { col: tint(col, .2), w: 24, a: .4, id: id + p[0] }, -99);
+    edge(.8, .46); const dark = shade(col, .76);
+    for (const [p, q] of spans(P, o.th, 7.5, R())) B.cpencil.push(S('cpencil', hand([mix(p, q, .05), mix(p, q, .95)], .6, id + p[0], 5), { col: dark, a: .6 }));
+    const k0 = Math.floor(R() * n); for (let i = 0; i < n * .36; i += 2) { const q = outward(k0 + i, 4); dab(B, q[0], q[1], R() < .6 ? PAL.leafDark : PAL.leaf, 6 + 2 * R(), R); }
+  } else if (kind === 'roof') {
+    let k = 0; const hs = (x, y, w, h, a) => house(B, x, y, w, h, a, R, { noRoof: !hollow, col });
+    if (area < 2400 || o.E2 < 30) hs(c[0], c[1], Math.max(18, o.E1 - 6), Math.max(12, o.E2 - 6), o.th);
+    else { const put = []; grid(33, 9, (x, y) => { if (k < 9 && put.every(q => dist(q, [x, y]) > 27)) { put.push([x, y]); k++; hs(x, y, 19 + 4 * R(), 12 + 3 * R(), o.th + (R() < .3 ? 1.5708 : 0)); } }); if (!k) hs(c[0], c[1], 22, 14, o.th); }
+  } else if (kind === 'fence' && hollow) { /* a ring of pen is a paddock */
+    for (let i = 0; i < n; i += 2) { const q = outward(i, 0); B.pen.push(S('pen', [[q[0] - q[2] * 2.6, q[1] - q[3] * 2.6], [q[0] + q[2] * 2.6, q[1] + q[3] * 2.6]], { w: 1.25, a: .85 })); }
+    for (const p of some(clamp(Math.round(area / 1500), 2, 6), 7)) sheep(B, p[0], p[1], R);
+    for (const p of some(5, 3)) tuft(B, p, R);
+  } else if (kind === 'road' && hollow) { /* a ring of pencil is a plot, and gets a crop */
+    for (const [p, q] of spans(P, o.th, 24, R())) if (dist(p, q) > 12 && R() < .8) line(B, 'wash', [mix(p, q, .08), mix(p, q, .92)], { col: PAL.straw, w: 22, a: .38, id: id + p[0] }, -99);
+    const crop = [PAL.olive, PAL.leaf2, PAL.wheat][Math.floor(R() * 3)];
+    for (const [p, q] of spans(P, o.th, 11.5, R())) for (const d of dashes([mix(p, q, .08), mix(p, q, .92)], 11, 6, id + p[0])) B.crayon.push(S('crayon', d, { col: crop, w: 3.4, texA: .5 }));
+  } else if (kind === 'road') { /* pencil worked over one place is already hatching: it becomes a plot, with one outline and a hedge along part of it */
+    edge(1, .5);
+    const k0 = Math.floor(R() * n); for (let i = 0; i < n * .4; i += 2) { const q = outward(k0 + i, 4); dab(B, q[0], q[1], R() < .6 ? PAL.leafDark : PAL.leaf, 6 + 2 * R(), R); }
+  } else { /* ink worked over one place reads as rock */
+    edge(.7, .5);
+    for (let i = 0; i < n; i++) { const q = outward(i, 2.5); if (q[2] + q[3] < .25) continue; const e = 4 + 5 * R(); B.cpencil.push(S('cpencil', [[q[0], q[1]], [q[0] + q[2] * e, q[1] + q[3] * e]], { col: '#8a8f78', a: .55 })); }
+    for (const p of some(clamp(Math.round(area / 2200), 1, 3), 5)) rockMark(B, p[0], p[1], R);
+  }
+}
+/* what the others make of a line, by the colour it was drawn with */
+const ZR = { water: w => w + 6, road: () => 10, fence: () => 6, rail: () => 8, green: w => w + 9, field: w => w + 20, roof: w => w + 11, grass: w => w + 3 };
+function recipe(kind, B, P, w, R, id, col, mine, extra) {
+  const along = (step, fn) => { const q = resample(P, step), n = normals(q); q.forEach((p, i) => fn(p, n[i], i, q)); };
+  if (kind === 'water') {
+    const cen = resample(P, 6), ww = Math.max(16, w * 2 + 4);
+    stream(B, cen, () => ww, R, id, { fill: !mine, reeds: 1, keep: v => !riverAt(v[0], v[1], 0) });
+    for (const rd of roadsNear(P)) for (const x of crossings(P, rd)) { const b = bag(); bridge(b, x.p, x.ang, ww + 16, R); extra.push(feature('bridge', b, { user: true })); zones.push({ kind: 'bridge', pts: [x.p, [x.p[0] + 1, x.p[1]]], r: 9, bb: bbOf([x.p]) }); }
+  } else if (kind === 'road') {
+    lane(B, P, R, id, { oneEdge: mine, fixed: true });
+    if (!mine) for (const pc of pieces(hand(P, .6, id, 5), v => !waterAt(v[0], v[1], 2), 10)) B.pencil.push(S('pencil', pc, { a: .5 }));
+    along(46, (p, n, i) => { if (!i) return; const sg = i % 2 ? 1 : -1, x = p[0] + n[0] * 21 * sg + (mine ? n[0] * 4 : 0), y = p[1] + n[1] * 21 * sg + (mine ? n[1] * 4 : 0); if (!clearAt(x, y, 12)) return;
+      if (R() < .7) home(B, x, y, 21 + 6 * R(), 13 + 4 * R(), Math.atan2(n[0], -n[1]), R, { compact: true }); else tree(B, x, y, 8 + 3 * R(), R); });
+    for (const x of waterRuns(P)) { const b = bag(); bridge(b, x.p, x.ang, x.span, R); extra.push(feature('bridge', b, { user: true })); zones.push({ kind: 'bridge', pts: [x.p, [x.p[0] + 1, x.p[1]]], r: 9, bb: bbOf([x.p]) }); }
+  } else if (kind === 'fence') {
+    if (!mine) for (const seg of chop(hand(P, .7, id, 5), 160, 0)) B.pen.push(S('pen', seg, { w: 1.2 }));
+    along(9, (p, n) => B.pen.push(S('pen', [[p[0] - n[0] * 2.6, p[1] - n[1] * 2.6], [p[0] + n[0] * 2.6, p[1] + n[1] * 2.6]], { w: 1.25, a: .85 })));
+    along(52, (p, n, i) => { const x = p[0] + n[0] * 9, y = p[1] + n[1] * 9; if (i && clearAt(x, y, 3)) { dab(B, x, y, PAL.leafDark, 7, R); dab(B, x + 3, y - 2, PAL.leaf, 6, R); } });
+    along(60, (p, n, i) => { if (i % 2) return; for (let k = 0; k < 2; k++) { const o = -14 - 14 * R(), x = p[0] + n[0] * o + (R() - .5) * 20, y = p[1] + n[1] * o + (R() - .5) * 20; if (clearAt(x, y, 5)) sheep(B, x, y, R); } });
+  } else if (kind === 'rail') {
+    if (!mine) for (const seg of chop(P, 130, 0)) B.bpen.push(S('bpen', seg, { w: 3 }));
+    along(7, (p, n) => B.pen.push(S('pen', [[p[0] - n[0] * 5, p[1] - n[1] * 5], [p[0] + n[0] * 5, p[1] + n[1] * 5]], { w: 1.1, a: .8 })));
+    for (const o of [4.2, -4.2]) for (const d of dashes(hand(offset(P, o), .3, id + o, 5), 90, 5, id)) B.pencil.push(S('pencil', d, { a: .6 }));
+    for (const x of waterRuns(P)) { const b = bag(); bridge(b, x.p, x.ang, x.span, R); extra.push(feature('bridge', b, { user: true })); }
+  } else if (kind === 'green') {
+    along(15, (p, n, i) => { const o = (i % 2 ? 1 : -1) * (w * .55 + 5 * R()), x = p[0] + n[0] * o, y = p[1] + n[1] * o; if (clearAt(x, y, 3)) tree(B, x, y, 7.5 + 4 * R(), R, { sk: .8 }); });
+  } else if (kind === 'field') {
+    for (const o of [w + 4, w + 10, w + 16, -(w + 4), -(w + 10), -(w + 16)]) line(B, 'cpencil', offset(P, o), { col: shade(col, .76), wob: .8, id: id + o, a: .62 }, 1.5);
+    along(11, (p, n) => { const x = p[0] + n[0] * (w + 23) + (R() - .5) * 3, y = p[1] + n[1] * (w + 23) + (R() - .5) * 3; if (clearAt(x, y, 3)) dab(B, x, y, R() < .6 ? PAL.leafDark : PAL.leaf, 6 + 2 * R(), R); });
+  } else if (kind === 'grass') {
+    along(11, (p, n, i) => { const o = (i % 2 ? 1 : -1) * (w * .4 + 5 * R()); tuft(B, [p[0] + n[0] * o, p[1] + n[1] * o], R); });
+    along(44, (p, n, i) => { const o = (R() - .5) * 2 * (w + 6); if (i && R() < .7) flowers(B, [p[0] + n[0] * o, p[1] + n[1] * o], R); });
+  } else if (kind === 'roof') {
+    along(27, (p, n, i, q) => { if (i === q.length - 1) return; const nx = q[i + 1], m = mix(p, nx, .5); house(B, m[0], m[1], 23, Math.max(14, w * 2 + 3), Math.atan2(nx[1] - p[1], nx[0] - p[0]), R, { noRoof: true, col }); });
+  }
+}
+/* a mark, or several laid over each other, is read once as a whole: a touch, a line, or a place */
+function build(kind, strokes) {
+  const r = Math.max(...strokes.map(q => q.r)), w = Math.max(...strokes.map(q => q.w)), col = strokes[0].st.col, id = strokes[0].st.id, R = rng(id * 7777 + strokes.length);
+  const all = strokes.flatMap(q => q.S), bb = bbOf(all), g = 4, bx = bb[0] - r - 8, by = bb[1] - r - 8, gw = Math.ceil((bb[2] - bb[0] + 2 * r + 16) / g), gh = Math.ceil((bb[3] - bb[1] + 2 * r + 16) / g), m = new Uint8Array(gw * gh), rc = r / g;
+  for (const p of all) { const mx = (p[0] - bx) / g, my = (p[1] - by) / g; for (let y = Math.max(0, Math.floor(my - rc)); y <= Math.min(gh - 1, Math.ceil(my + rc)); y++) for (let x = Math.max(0, Math.floor(mx - rc)); x <= Math.min(gw - 1, Math.ceil(mx + rc)); x++) if ((x + .5 - mx) ** 2 + (y + .5 - my) ** 2 <= rc * rc + .3) m[y * gw + x] = 1; }
+  let A = 0; for (let i = 0; i < m.length; i++) A += m[i]; A *= g * g;
+  const c = centroid(all); let sxx = 0, sxy = 0, syy = 0; for (const p of all) { const dx = p[0] - c[0], dy = p[1] - c[1]; sxx += dx * dx; sxy += dx * dy; syy += dy * dy; }
+  const th = .5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(th), uy = Math.sin(th); let u0 = 0, u1 = 0, v0 = 0, v1 = 0;
+  for (const p of all) { const dx = p[0] - c[0], dy = p[1] - c[1], u = dx * ux + dy * uy, v = -dx * uy + dy * ux; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+  const E1 = u1 - u0 + 2 * r, E2 = v1 - v0 + 2 * r, runs = spines(strokes.map(q => q.S), r + 3), Ls = runs.reduce((a, q) => a + polyLen(q), 0);
+  const sh = { kind, strokes, r, bb: [bb[0] - r, bb[1] - r, bb[2] + r, bb[3] + r], feats: [], zs: [], cls: 'dot', E1, E2, A, Ls };
+  /* what is planned here is cut against every other thing you have drawn, so nothing of one answer runs through another */
+  const add = (name, B) => { for (const k in B) B[k] = B[k].flatMap(replan); const f = feature(name, B, { user: true }); if (f.stages.length) { features.push(f); sh.feats.push(f); } };
+  const zone = (pts, zr) => { const z = { kind, pts, r: zr, bb: bbOf(pts) }; zones.push(z); sh.zs.push(z); };
+  let P = null;
+  if (E1 >= 2 * r + 14 && (A / (E1 * E2) > .42 && E2 > 2 * r + 20 || Ls / E1 > 2.4)) { P = roundLoop(contour(m, gw, gh).map(([x, y]) => [bx + (x + .5) * g, by + (y + .5) * g])); if (P.length < 6) P = null; }
+  if (P) {
+    sh.cls = 'patch'; const pa = Math.abs(polyArea(P)), hollow = A < pa * .62, B = bag(); sh.hollow = hollow;
+    patchRecipe(kind, B, P, { c: centroid(P), r, w, th, E1, E2, area: pa, hollow, col, id }, R); add('patch:' + kind, B);
+    for (const q of strokes) zone(q.S.length > 1 ? q.S : [q.S[0], [q.S[0][0] + .5, q.S[0][1]]], q.r + 6);
+    if (hollow) for (const [p, q] of spans(P, 0, 12)) zone([p, q], 7);
+  } else if (E1 >= 2 * r + 14 && runs.length && polyLen(runs[0]) >= 22) {
+    sh.cls = 'line'; const Ls2 = [];
+    for (const run of runs) { if (Ls2.length && polyLen(run) < 30) continue; const L = resample(smooth(run, 3), 5); if (L.length >= 3) Ls2.push(L); }
+    const own = Ls2.map(L => ({ kind, pts: L, r: Math.max(ZR[kind](w) - 4, w + 1), bb: bbOf(L) })), z0 = zones;
+    Ls2.forEach((L, n) => { /* each run is cut against the other runs of the same mark: where two strokes cross, neither's banks run through the other */
+      zones = z0.concat(own.filter((_, i) => i !== n));
+      const B = bag(), extra = []; recipe(kind, B, L, w, R, id + (n + 1) * 31, col, true, extra); add('answer:' + kind, B);
+      for (const e of extra) if (e.stages.length) { features.push(e); sh.feats.push(e); }
+      zones = z0; });
+    Ls2.forEach((L, n) => { zone(L, ZR[kind](w)); carry(L, kind, w, R, id + (n + 1) * 31, col); });
+  } else { const B = bag(); dotRecipe(kind, B, c, r, R, id, col); add('dot:' + kind, B); zone([c, [c[0] + .5, c[1]]], r + 5); }
+  shapes.push(sh);
+  for (const t of tools) if (t !== held?.tool) { t.rush = .5; t.wait = 0; }
+  rushT = 6;
+}
+/* a line that runs off toward the top carries on into the land that is not drawn yet, and that land is planned around it */
+function carry(P, kind, w, R, id, col) {
+  if (!{ water: 1, road: 1, fence: 1, rail: 1 }[kind]) return;
+  const a = P[0], b = P[P.length - 1], top = a[1] < b[1] ? 0 : P.length - 1, e = P[top], e2 = P[top ? top - 3 : 3] || P[top ? 0 : P.length - 1];
+  if (e[1] + scroll > H * .34) return;
+  let th = Math.atan2(e[1] - e2[1], e[0] - e2[0]); if (Math.sin(th) > -.2) th = -Math.PI / 2 + (Math.cos(th) > 0 ? .9 : -.9);
+  const Q = [e.slice()], L = 420 + 320 * R(); let x = e[0], y = e[1];
+  for (let s = 0; s < L; s += 7) {
+    let want = -Math.PI / 2; if (x < 40) want += .7; else if (x > W - 40) want -= .7;
+    let d = want - th; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283;
+    th += d * .05 + (vnoise(s / 80, id, 31) - .5) * .32;
+    x += Math.cos(th) * 7; y += Math.sin(th) * 7; Q.push([x, y]);
+    if (kind === 'water' && s > 30 && riverAt(x, y, -4)) break;
+  }
+  const B = bag(), extra = [], Qs = smooth(Q, 2);
+  recipe(kind, B, Qs, w, R, id + 1, col, false, extra);
+  zones.push({ kind, pts: Qs, r: ZR[kind](w), bb: bbOf(Qs) });
+  const f = feature('carry:' + kind, B, { fixed: true }); if (f.stages.length) features.push(f);
+  for (const x2 of extra) { x2.user = false; x2.fixed = true; if (x2.stages.length) features.push(x2); }
+}
+function roadsNear(P) {
+  const b = bbOf(P), out = [];
+  const v = []; for (let y = b[1] - 20; y <= b[3] + 20; y += 5) v.push([vroadX(y), y]); out.push(v);
+  for (let j = Math.floor(b[1] / CH) - 1; j <= Math.floor(b[3] / CH) + 1; j++) if (hasH(j)) { const h = []; for (let x = -8; x <= W + 8; x += 5) if (onH(j, x)) h.push([x, hroadY(j, x)]); if (h.length > 1) out.push(h); }
+  for (const z of zones) if (z.kind === 'road') out.push(z.pts);
+  return out;
+}
+function crossings(A, Bq) {
+  const o = [];
+  for (let i = 1; i < A.length; i++) for (let k = 1; k < Bq.length; k++) {
+    const p = A[i - 1], p2 = A[i], q = Bq[k - 1], q2 = Bq[k], r = [p2[0] - p[0], p2[1] - p[1]], s = [q2[0] - q[0], q2[1] - q[1]], den = r[0] * s[1] - r[1] * s[0];
+    if (Math.abs(den) < 1e-9) continue; const t = ((q[0] - p[0]) * s[1] - (q[1] - p[1]) * s[0]) / den, u = ((q[0] - p[0]) * r[1] - (q[1] - p[1]) * r[0]) / den;
+    if (t >= 0 && t <= 1 && u >= 0 && u <= 1) { const x = [p[0] + r[0] * t, p[1] + r[1] * t]; if (!o.some(e => dist(e.p, x) < 30)) o.push({ p: x, ang: Math.atan2(s[1], s[0]) }); }
+  }
+  return o;
+}
+function waterRuns(P) {
+  const o = []; let a = -1;
+  for (let i = 0; i <= P.length; i++) {
+    const wetHere = i < P.length && waterAt(P[i][0], P[i][1], 1);
+    if (wetHere && a < 0) a = i;
+    if (!wetHere && a >= 0) { const p0 = P[Math.max(0, a - 1)], p1 = P[Math.min(P.length - 1, i)]; o.push({ p: [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2], ang: Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), span: dist(p0, p1) + 10 }); a = -1; }
+  }
+  return o;
+}
+
+/* ---------- the loop ---------- */
+let rushT = 0;
+/* ---------- life: what is drawn alive is not left in the paper. Once drawn it gets up and goes: it is kept as a thing with a place and a heading, and drawn afresh over the sheet every frame ---------- */
+const LS = 1.35, KS = { rabbit: 1.25, hen: 1.2, chick: 1.15, fish: 1.1, butterfly: 1.3, cart: 1.12, duckling: 1.1 }, PAPERC = '#f8f5ec', INK = PAL.ink;
+/* any of these may draw it: whichever is free and near when its place is ready */
+const LIFE_TOOLS = { sheep: ['pencil', 'pen', 'cpencil'], cow: ['pen', 'bpen', 'pencil'], deer: ['cpencil', 'crayon', 'pencil'], rabbit: ['pencil', 'cpencil', 'crayon'], hen: ['cpencil', 'crayon', 'pen'], duck: ['pencil', 'cpencil', 'brushR'], fish: ['brushR', 'brushW', 'cpencil'], bird: ['pencil', 'pen'], butterfly: ['cpencil', 'crayon', 'marker', 'brushR'], boat: ['pen', 'pencil', 'marker'], cart: ['pencil', 'pen'] };
+const ell = (rx, ry, x0 = 0, y0 = 0, n = 12, id = 0, wob = .12, over = 1) => { const o = []; for (let i = 0; i <= n + over; i++) { const t = i / n * 6.283, k = 1 + wob * (h3(i % n, Math.floor(id), 61) - .5) * 2; o.push([x0 + Math.cos(t) * rx * k, y0 + Math.sin(t) * ry * k]); } return o; };
+const li = (p, w = .9, col = INK, a = .85) => ({ p, w, col, a });
+const fi = (p, f, o = {}) => ({ p, f, fa: o.fa ?? 1, opq: !!o.opq, w: o.w ?? .9, col: o.col || INK, a: o.a ?? .85 });
+/* each is drawn from above, heading along +x, from what it is doing: g head down, hd head aside, ph where it is in its step or wingbeat, mv how far it is into moving, wk the wake it leaves */
+const SHAPE = {
+  sheep(c) { const hx = -1.1 * c.g, hy = 1.2 * c.hd; return [fi(ell(5.4, 3.8, 0, 0, 12, c.id, .14, 2), PAPERC, { opq: 1 }), li([[-2.2, -.8], [-1, -1.9], [.2, -.9]], .7, INK, .5), li([[-.4, 1.4], [.9, .4], [2.1, 1.3]], .7, INK, .5), li([[5.2 + hx, hy], [7.7 + hx, hy]], 3, INK, .9), li([[5.9 + hx, hy - 1.5], [5.2 + hx, hy - 2.6]], .8), li([[5.9 + hx, hy + 1.5], [5.2 + hx, hy + 2.6]], .8)]; },
+  cow(c) { const hx = -1.2 * c.g, hy = 1.6 * c.hd, tl = c.tl, col = c.v2 ? '#c58a5c' : PAPERC, o = [li([[-8.4, 0], [-11.2, tl * 2.4], [-13, tl * 4.4]], .9), fi(ell(8.6, 4.5, 0, 0, 14, c.id, .07, 1), col, { opq: 1, w: 1 })];
+    if (!c.v2) o.push(fi(ell(2.7, 1.9, -3.2, -1.3, 7, c.id + 1, .3, 0), c.col, { w: 0, fa: .82 }), fi(ell(2.1, 1.6, 2.6, 1.6, 7, c.id + 2, .3, 0), c.col, { w: 0, fa: .82 }));
+    o.push(fi(ell(2.5, 2, 10.3 + hx, hy, 8, c.id + 3, .08, 1), col, { opq: 1 }), li([[11.9 + hx, hy - 1], [11.9 + hx, hy + 1]], 1.7, '#3a2c28', .8), li([[9.4 + hx, hy - 2], [8.6 + hx, hy - 3.2]], .9), li([[9.4 + hx, hy + 2], [8.6 + hx, hy + 3.2]], .9)); return o; },
+  deer(c) { const hy = 2.6 * c.hd, col = '#c9986a', o = [fi(ell(6.3, 2.6, 0, 0, 12, c.id, .08, 1), col, { opq: 1 }), fi(ell(1.15, 1.15, -6.5, 0, 6, c.id + 2, .1, 0), PAPERC, { opq: 1, w: .7 }), li([[5.4, 0], [8.4, hy * .7]], 2.3, '#b48152', .95), fi(ell(1.8, 1.35, 9.7, hy, 7, c.id + 1, .08, 1), col, { opq: 1 })];
+    if (c.v2) for (const s of [-1, 1]) o.push(li([[9.5, hy + s * 1.1], [8.3, hy + s * 3.7], [9.9, hy + s * 4.9]], .8), li([[8.3, hy + s * 3.7], [7, hy + s * 4.4]], .8)); else for (const s of [-1, 1]) o.push(li([[9.1, hy + s * 1.2], [8.3, hy + s * 2.4]], .9));
+    return o; },
+  rabbit(c) { const k = 1 + .3 * c.st, col = c.col; return [fi(ell(3.3 * k, 2.3 / Math.sqrt(k), 0, 0, 10, c.id, .08, 1), col, { opq: 1, w: .8 }), fi(ell(1, 1, -3.5 * k, 0, 6, c.id + 2, .1, 0), PAPERC, { opq: 1, w: .6 }), fi(ell(1.6, 1.4, 3.9 * k, 0, 7, c.id + 1, .08, 1), col, { opq: 1, w: .8 }), li([[3.7 * k, -.8], [1.3 * k, -2.3 - .7 * c.hd]], 1.3, INK, .8), li([[3.7 * k, .8], [1.3 * k, 2.3 + .7 * c.hd]], 1.3, INK, .8)]; },
+  hen(c) { const px = 1.3 * c.g; return [li([[-2.5, 0], [-4.5, -1.3]], .8), li([[-2.5, 0], [-4.8, 0]], .8), li([[-2.5, 0], [-4.5, 1.3]], .8), fi(ell(2.9, 2.3, 0, 0, 9, c.id, .1, 1), c.col, { opq: 1, w: .8 }), fi(ell(1.15, 1.05, 3.1 + px, 0, 6, c.id + 1, .1, 0), PAL.poppy, { opq: 1, w: 0 }), li([[4.1 + px, 0], [5.3 + px, 0]], 1.1, PAL.ochre, .95)]; },
+  chick(c) { return [fi(ell(1.5, 1.25, 0, 0, 7, c.id, .1, 0), PAL.butter, { opq: 1, w: .6 }), li([[1.5, 0], [2.3, 0]], .8, PAL.ochre, .95)]; },
+  duck(c) { const hy = 1.1 * c.hd, o = []; if (c.wk > .05) for (const s of [-1, 1]) o.push(li([[-3, s * 2], [-3 - 7 * c.wk, s * (2 + 3.4 * c.wk)]], .7, PAL.deep, .5 * c.wk));
+    o.push(li([[-3.4, 0], [-5.2, 0]], 1.2, INK, .7), fi(ell(3.8, 2.5, 0, 0, 10, c.id, .08, 1), c.col, { opq: 1, w: .8 }), fi(ell(1.65, 1.5, 4.2, hy, 7, c.id + 1, .08, 0), c.v2 ? '#7a5a3c' : PAL.leafDark, { opq: 1, w: .6 }), li([[5.7, hy], [7.3, hy]], 1.5, PAL.roof2, .95)); return o; },
+  duckling(c) { return [fi(ell(1.8, 1.35, 0, 0, 7, c.id, .1, 0), PAL.butter, { opq: 1, w: .6 }), fi(ell(.95, .9, 2, 0, 6, c.id + 1, .1, 0), '#c9a13a', { opq: 1, w: 0 })]; },
+  fish(c) { const top = [], bot = [], n = 8, amp = .9 * (.35 + .65 * c.mv), bend = i => Math.sin(c.ph * 6.283 - i * .7) * amp * (i / n) ** 1.5;
+    for (let i = 0; i <= n; i++) { const u = 4.6 - 9.2 * i / n, hw = 1.6 * Math.sin(Math.PI * clamp(i / n, .04, .97) ** .75), b = bend(i); top.push([u, b - hw]); bot.unshift([u, b + hw]); }
+    const tb = bend(n), col = c.n % 3 ? shade(PAL.deep, .78) : PAL.roof2, fa = c.n % 3 ? .8 : .9; return [fi(top.concat(bot), col, { fa, w: 0 }), li([[-4.6, tb], [-6.6, tb - 1.6]], .9, col, fa), li([[-4.6, tb], [-6.6, tb + 1.6]], .9, col, fa)]; },
+  bird(c) { const k = .78 + .22 * Math.cos(c.ph * 6.283), sw = .7 * Math.sin(c.ph * 6.283), col = c.col, o = [];
+    for (const s of [-1, 1]) o.push(li([[.6, s * .7], [-.3, s * 4.4 * k], [-2.4 - sw, s * 8.6 * k]], 1.25, col, .8), li([[-.3, s * 4.4 * k], [-2.4 - sw, s * 8.6 * k], [-3.6 - sw, s * 9.3 * k]], .7, col, .8));
+    o.push(li([[-3.2, 0], [3.1, 0]], 1.8, col, .82), li([[-3.2, 0], [-5.6, -1.1]], .7, col, .8), li([[-3.2, 0], [-5.6, 1.1]], .7, col, .8), li([[3.1, 0], [4.5, 0]], .8, PAL.ochre, .85)); return o; },
+  butterfly(c) { const k = .2 + .8 * Math.abs(Math.cos(c.ph * 3.1416)), col = c.col, o = [];
+    for (const s of [-1, 1]) o.push(fi([[.4, s * .3], [2.9, s * 1.4 * k], [3.5, s * 4.6 * k], [1, s * 5.2 * k], [-.2, s * 1.6 * k], [.4, s * .3]], col, { fa: .9, w: .6 }), fi([[-.3, s * .3], [-.6, s * 3.4 * k], [-2.6, s * 3.6 * k], [-3, s * 1.6 * k], [-.3, s * .3]], col, { fa: .78, w: .6 }));
+    o.push(li([[-2.4, 0], [2.3, 0]], 1.1), li([[2.3, 0], [3.9, -1]], .5), li([[2.3, 0], [3.9, 1]], .5)); return o; },
+  boat(c) { const os = .7 * Math.sin(c.ph * 6.283) * c.mv, hull = [[9.2, 0], [6, -2.7], [0, -3.5], [-6, -3.1], [-8.6, -1.7], [-8.6, 1.7], [-6, 3.1], [0, 3.5], [6, 2.7], [9.2, 0]], o = [];
+    if (c.wk > .05) for (const s of [-1, 1]) o.push(li([[-7, s * 2.6], [-7 - 9 * c.wk, s * (2.6 + 4 * c.wk)]], .7, PAL.deep, .5 * c.wk));
+    for (const s of [-1, 1]) o.push(li([[-1, s * 3.2], [-1 + 7.5 * Math.sin(os), s * (3.2 + 7.5 * Math.cos(os))]], .9, '#6b5445', .9));
+    o.push(fi(hull, PAPERC, { opq: 1, w: 1 }), li(hull.slice(1, 9).map(p => [p[0] * .8, p[1] * .66]), 1.2, c.col, .9), li([[2, -3.1], [2, 3.1]], .8), li([[-4.4, -2.9], [-4.4, 2.9]], .8), fi(ell(1.5, 1.5, -1.3, 0, 7, c.id, .1, 0), INK, { fa: .85, w: 0 })); return o; },
+  cart(c) { const hy = .8 * c.hd, bob = .25 * Math.sin(c.ph * 6.283) * c.mv; return [li([[3, -2.3], [8.6, -1.9]], .8), li([[3, 2.3], [8.6, 1.9]], .8), li([[-5.4, -4.3], [-1.2, -4.3]], 1.9, INK, .85), li([[-5.4, 4.3], [-1.2, 4.3]], 1.9, INK, .85), fi([[-7.4, -3.3], [3, -3.3], [3, 3.3], [-7.4, 3.3], [-7.4, -3.3]], '#e9dcc0', { opq: 1, w: 1 }), fi(ell(3.7, 2.5, -2.2, 0, 9, c.id + 5, .2, 1), PAL.wheat, { opq: 1, w: .7 }),
+    fi(ell(4.7, 2.1, 10 + bob, 0, 10, c.id, .08, 1), '#a8794f', { opq: 1, w: .8 }), li([[13.6 + bob, 0], [15.4 + bob, hy]], 2.4, '#8f6440', .95), li([[6.4 + bob, 0], [11.5 + bob, 0]], .8, '#3a2c28', .6)]; },
+};
+/* how each goes: pace, how fast it turns, steps a second, how long it stands, and what it does standing */
+const KP = {
+  sheep: { v: 7, turn: 2.2, f: 1.6, idle: [2.5, 7], graze: 1, look: 1, wag: .07 }, cow: { v: 6, turn: 1.6, f: 1.2, idle: [3, 8], graze: 1, look: 1, flick: 1, wag: .04 },
+  deer: { v: 13, turn: 3, f: 1.8, idle: [2, 5], look: 1, wag: .04 }, rabbit: { v: 15, turn: 6, f: 2.6, idle: [1.2, 4], hop: 1, look: 1, wag: 0 },
+  hen: { v: 8, turn: 5, f: 3, idle: [1, 3], peck: 1, wag: .12 }, chick: { v: 9, turn: 6, f: 4, idle: [1, 2], wag: .15 },
+  duck: { v: 9, turn: 3, f: 1.5, idle: [2, 5], look: 1, wag: .12, wake: 1, pause: .05, rest: [1, 3] }, duckling: { v: 9, turn: 6, f: 3, idle: [1, 2], wag: .15 },
+  fish: { v: 15, turn: 5, f: 2.4, wag: 0, idle: [1, 2] }, boat: { v: 13, turn: 1.4, f: .55, wake: 1, rest: [2, 4], wag: 0, idle: [1, 2] }, cart: { v: 11, turn: 2.5, f: 1.6, rest: [2, 5], look: 1, wag: 0, idle: [1, 2] },
+  bird: { v: 58, turn: 1.7, f: 3.3 }, butterfly: { v: 24, turn: 7, f: 5.5 },
+};
+function mk(k, x, y, R, o = {}) {
+  const n = cid++;
+  const c = Object.assign({ n, id: n * 13 + 1, k, x, y, a: R() * 6.283, s: 1, col: INK, v2: 0, hx: x, hy: y, rad: 34, area: null, path: null, pd: 0, dir: 1, lat: 0, lead: null, gap: 9, off: 0, way: null, mode: 'idle', tm: 1, tm2: 0, tx: x, ty: y,
+    ph: 0, mv: 0, g: 0, hd: 0, hdT: 0, tl: 0, st: 0, wk: 0, wg: 0, alt: 0, gl: 0, glD: 0, lk: 0, pk: 0, fk: 9, born: -1, prog: null, f: null, gone: false, leave: false, R: rng((n * 7919 + Math.floor(SEED) * 31) >>> 0) }, o);
+  c.s *= LS * (KS[k] || 1); c.gap *= LS; c.off *= LS; return c; /* all of them a third larger than the land's own scale, so they can be seen */
+}
+function mkPath(pts, loop) { const p = { pts: loop ? pts.concat([pts[0]]) : pts, loop: !!loop, wet: false, d0: 0 }; prep(p); return p; }
+function pose(c) { const it = SHAPE[c.k](c), a = c.a + c.wg, cs = Math.cos(a) * c.s, sn = Math.sin(a) * c.s; for (const i of it) i.p = i.p.map(([u, v]) => [c.x + u * cs - v * sn, c.y + u * sn + v * cs]); return it; }
+/* the strokes that make it: the thing as it stands, one stroke for each part */
+function restStrokes(c) { const it = pose(c); c.prog = it.map(() => 0); return it.map((i, n) => { const st = S('life', i.p, { col: i.f && i.f !== PAPERC ? i.f : i.col, anchor: [c.x, c.y] }); st.cre = c; st.ci = n; return st; }); }
+function lifeFeat(cs, o = {}) { const B = bag(); for (const c of cs) B.life.push(...restStrokes(c)); o.tools = [...new Set((LIFE_TOOLS[cs[0].k] || ['pencil']).map(toolOr))]; const f = feature('life', B, o); f.after = o.after || null; for (const c of cs) { c.f = f; creatures.push(c); } return f; }
+function drawItems(g, it, prog, dx, dy, sh) {
+  for (let n = 0; n < it.length; n++) { const i = it[n], fr = prog ? prog[n] : 1; if (fr <= 0) continue; let p = i.p; if (fr < 1) p = p.slice(0, Math.max(2, Math.ceil(p.length * fr)));
+    g.beginPath(); g.moveTo(p[0][0] + dx, p[0][1] + dy); const m = p.length - 1;
+    if (m < 3) for (let k = 1; k <= m; k++) g.lineTo(p[k][0] + dx, p[k][1] + dy); else { for (let k = 1; k < m; k++) g.quadraticCurveTo(p[k][0] + dx, p[k][1] + dy, (p[k][0] + p[k + 1][0]) / 2 + dx, (p[k][1] + p[k + 1][1]) / 2 + dy); g.lineTo(p[m][0] + dx, p[m][1] + dy); } /* rounded through its points */
+    if (sh) { g.globalCompositeOperation = 'multiply'; g.globalAlpha = .2; if (i.f) { g.fillStyle = PAL.shade; g.fill(); } else { g.strokeStyle = PAL.shade; g.lineWidth = i.w; g.stroke(); } continue; }
+    if (i.f) { g.globalCompositeOperation = i.opq ? 'source-over' : 'multiply'; g.globalAlpha = i.fa; g.fillStyle = i.f; g.fill(); }
+    if (i.w) { g.globalCompositeOperation = 'multiply'; g.globalAlpha = i.a; g.strokeStyle = i.col; g.lineWidth = i.w; g.stroke(); } }
+}
+/* k device px to one sheet px, the sheet's corner at (ox, oy) in sheet px, and the rows of the sheet in view */
+function drawLife(g, k, ox, oy, y0, y1) {
+  g.save(); g.setTransform(k, 0, 0, k, ox * k, oy * k); g.lineCap = 'round'; g.lineJoin = 'round';
+  const up = [];
+  for (const pass of [0, 1]) for (const c of creatures) { if (c.y < y0 - 40 || c.y > y1 + 40 || (c.k === 'fish') !== !pass) continue; if (c.alt > 0) { up.push([c, pose(c)]); continue; } drawItems(g, pose(c), c.born < 0 ? c.prog : null, 0, 0); }
+  for (const [c, it] of up) drawItems(g, it, null, 5 * c.alt, 8 * c.alt, true); /* what flies leaves its shadow on the sheet below it */
+  for (const [c, it] of up) drawItems(g, it, null, 0, 0);
+  g.restore();
+}
+const turnTo = (c, ta, rate, dt) => { const d = ((ta - c.a) % 6.2832 + 9.4248) % 6.2832 - 3.1416; c.a += clamp(d, -rate * dt, rate * dt); return d; };
+const dryAt = (x, y) => x > 8 && x < W - 8 && !waterAt(x, y, 4);
+function idlePose(c, dt, P) {
+  c.lk -= dt; if (c.lk <= 0) { c.lk = 1.2 + c.R() * 2.6; c.hdT = P.look ? (c.R() - .5) * 2 : 0; if (P.peck && c.R() < .7) c.pk = .9; if (P.flick && c.R() < .5) c.fk = 0; }
+  c.hd += (c.hdT - c.hd) * Math.min(1, dt * 3);
+  if (P.peck) { c.pk = Math.max(0, c.pk - dt); c.g = c.pk > 0 ? Math.max(0, Math.sin(c.pk * 14)) : c.g * (1 - Math.min(1, dt * 8)); } else c.g += ((P.graze ? 1 : 0) - c.g) * Math.min(1, dt * 2.5);
+  if (P.flick) { c.fk += dt; c.tl = Math.sin(c.fk * 11) * Math.exp(-c.fk * 2.6); }
+}
+/* one that follows another keeps a little behind it, wherever that one turns */
+function chain(c, dt, vmax) {
+  const L = c.lead; if (L.gone) { c.lead = null; c.hx = c.x; c.hy = c.y; return; }
+  const bx = L.x - Math.cos(L.a) * c.gap - Math.sin(L.a) * c.off, by = L.y - Math.sin(L.a) * c.gap + Math.cos(L.a) * c.off, dx = bx - c.x, dy = by - c.y, d = Math.hypot(dx, dy);
+  if (d > 1.2) { const m = Math.min(d, Math.min(vmax, d * 3) * dt); c.x += dx / d * m; c.y += dy / d * m; turnTo(c, Math.atan2(dy, dx), 6, dt); c.mv += (1 - c.mv) * Math.min(1, dt * 5); c.ph = (c.ph + dt * 2.2) % 1; } else c.mv -= c.mv * Math.min(1, dt * 5);
+  c.wk = L.wk * .6;
+}
+/* along a line: a stream, a lane, or one you drew. At an end it turns about and comes back */
+function along(c, dt, P) {
+  const p = c.path;
+  if (c.mode === 'idle') { c.tm -= dt; c.mv -= c.mv * Math.min(1, dt * 4); c.wk -= c.wk * Math.min(1, dt * 2); idlePose(c, dt, P); if (c.tm <= 0) c.mode = 'go'; return; }
+  c.pd += c.dir * P.v * dt; let end = false;
+  if (p.loop) c.pd = (c.pd + p.len) % p.len; else if (c.pd > p.len || c.pd < 0) { c.pd = clamp(c.pd, 0, p.len); c.dir *= -1; end = true; }
+  const q = at(p, c.pd), d2 = c.pd + c.dir * 4, q2 = at(p, p.loop ? (d2 + p.len) % p.len : clamp(d2, 0, p.len));
+  if (q2[0] !== q[0] || q2[1] !== q[1]) { const ta = Math.atan2(q2[1] - q[1], q2[0] - q[0]); turnTo(c, ta, P.turn, dt); const k = Math.min(1, dt * 5); c.x += (q[0] - Math.sin(ta) * c.lat - c.x) * k; c.y += (q[1] + Math.cos(ta) * c.lat - c.y) * k; }
+  c.mv += (1 - c.mv) * Math.min(1, dt * 4); c.wk += ((P.wake && p.wet ? 1 : 0) - c.wk) * Math.min(1, dt * 2); c.ph = (c.ph + dt * P.f) % 1; c.g -= c.g * Math.min(1, dt * 5); c.hd -= c.hd * Math.min(1, dt * 3);
+  c.wg = p.wet ? 0 : Math.sin(c.ph * 6.283) * P.wag * c.mv;
+  if (end && P.rest) { c.mode = 'idle'; c.tm = P.rest[0] + c.R() * P.rest[1]; } else if (P.pause && c.R() < dt * P.pause) { c.mode = 'idle'; c.tm = 1.5 + c.R() * 3; }
+}
+/* on its own ground: it stands, then picks a dry spot near home and walks to it */
+function wander(c, dt, P) {
+  if (c.lead) return chain(c, dt, P.v * 1.7);
+  if (c.path) return along(c, dt, P);
+  if (c.mode === 'idle') {
+    c.mv -= c.mv * Math.min(1, dt * 6); c.wg -= c.wg * Math.min(1, dt * 6); c.st -= c.st * Math.min(1, dt * 8); c.tm -= dt; idlePose(c, dt, P);
+    if (c.tm <= 0) { c.tm = 1;
+      for (let n = 0; n < 6; n++) { const a = c.R() * 6.283, d = c.rad * Math.sqrt(c.R()), x = c.hx + Math.cos(a) * d, y = c.hy + Math.sin(a) * d; if ((!c.area || pip(c.area, x, y)) && dryAt(x, y) && dryAt((x + c.x) / 2, (y + c.y) / 2)) { c.tx = x; c.ty = y; c.mode = 'go'; c.tm2 = 0; break; } } }
+    return; }
+  const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy), off = Math.abs(turnTo(c, Math.atan2(dy, dx), P.turn, dt));
+  c.g -= c.g * Math.min(1, dt * 5); c.hd -= c.hd * Math.min(1, dt * 4); c.ph = (c.ph + dt * P.f) % 1; c.mv += (1 - c.mv) * Math.min(1, dt * 5);
+  let v = P.v * (off > 1 ? .2 : 1); if (P.hop) { const h = Math.max(0, Math.sin(c.ph * 6.283)); v *= h * 1.9; c.st = h; }
+  c.x += Math.cos(c.a) * v * dt; c.y += Math.sin(c.a) * v * dt; c.wg = Math.sin(c.ph * 6.283) * P.wag * c.mv; c.tm2 += dt;
+  if (d < 2.5 || c.tm2 > 14) { c.mode = 'idle'; c.tm = P.idle[0] + c.R() * P.idle[1]; }
+}
+/* in the air: the first of a flight steers for a point in the part of the sheet you can see, or along the line you gave it; the rest hold their places behind it */
+function fly(c, dt, y0, y1, P) {
+  c.alt = Math.min(1, c.alt + dt * 1.3);
+  c.gl -= dt; if (c.gl < -c.glD) { c.gl = 1.4 + c.R() * 3.4; c.glD = .6 + c.R() * 1.5; }
+  if (c.gl > 0 || c.alt < 1) c.ph = (c.ph + dt * P.f) % 1; else c.ph += ((c.ph > .5 ? 1 : 0) - c.ph) * Math.min(1, dt * 7); /* beats a while, then holds its wings out */
+  if (c.lead) { const L = c.lead; if (L.gone) { c.lead = null; c.leave = true; } else {
+    const bx = L.x - Math.cos(L.a) * c.gap - Math.sin(L.a) * c.off, by = L.y - Math.sin(L.a) * c.gap + Math.cos(L.a) * c.off, d = Math.hypot(bx - c.x, by - c.y), k = d < .01 ? 0 : Math.min(dt * 2.6, P.v * 2.1 * dt * (.25 + .75 * c.alt) / d), nx = c.x + (bx - c.x) * k, ny = c.y + (by - c.y) * k;
+    if (Math.hypot(nx - c.x, ny - c.y) > .03) turnTo(c, Math.atan2(ny - c.y, nx - c.x), 5, dt); c.x = nx; c.y = ny; return; } }
+  let t;
+  if (c.leave) { t = [c.x < W / 2 ? -90 : W + 90, c.y - 60]; if (c.x < -50 || c.x > W + 50) { c.gone = true; return; } }
+  else { if (c.way && c.way.bb[1] > y1 + 60) c.way = null; /* the line it was given has left with the paper */
+    if (c.way) { const w = c.way, n = w.pts.length; t = w.pts[w.i]; if (Math.hypot(t[0] - c.x, t[1] - c.y) < 24) { w.i += w.dir; if (w.loop) w.i = (w.i + n) % n; else if (w.i >= n || w.i < 0) { w.dir *= -1; w.i = clamp(w.i + 2 * w.dir, 0, n - 1); } t = w.pts[w.i]; } }
+    else { c.tm -= dt; if (!c.wp || Math.hypot(c.wp[0] - c.x, c.wp[1] - c.y) < 30 || c.wp[1] < y0 + 16 || c.wp[1] > y1 - 16 || c.tm < 0) { c.wp = [W * (.1 + .8 * c.R()), y0 + (y1 - y0) * (.1 + .72 * c.R())]; c.tm = 9; } t = c.wp; } }
+  turnTo(c, Math.atan2(t[1] - c.y, t[0] - c.x), P.turn, dt); c.x += Math.cos(c.a) * P.v * dt; c.y += Math.sin(c.a) * P.v * dt;
+}
+function flutter(c, dt, P) {
+  if (c.path) { c.pd += c.dir * 9 * dt; if (c.pd > c.path.len || c.pd < 0) { c.dir *= -1; c.pd = clamp(c.pd, 0, c.path.len); } [c.hx, c.hy] = at(c.path, c.pd); c.rad = 14; }
+  if (c.mode === 'idle') { c.tm -= dt; c.ph += ((c.tm % 2.6 < .45 ? .5 : 0) - c.ph) * Math.min(1, dt * 6); /* settled, wings open; now and then they close and open */
+    if (c.tm <= 0) { c.tm = .5; for (let n = 0; n < 5; n++) { const a = c.R() * 6.283, d = c.rad * Math.sqrt(c.R()), x = c.hx + Math.cos(a) * d, y = c.hy + Math.sin(a) * d; if (x > 8 && x < W - 8 && (!c.area || pip(c.area, x, y))) { c.tx = x; c.ty = y; c.mode = 'go'; c.tm2 = 0; c.alt = .6; break; } } }
+    return; }
+  const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy); c.ph = (c.ph + dt * P.f) % 1; c.tm2 += dt;
+  turnTo(c, Math.atan2(dy, dx) + Math.sin(c.tm2 * 6 + c.id) * .9, P.turn, dt); c.x += Math.cos(c.a) * P.v * dt; c.y += Math.sin(c.a) * P.v * dt;
+  if (d < 3 || c.tm2 > 6) { c.mode = 'idle'; c.tm = 1 + c.R() * 3.5; c.alt = 0; }
+}
+function lifeStep(dt, y0, y1) {
+  for (let n = creatures.length - 1; n >= 0; n--) { const c = creatures[n];
+    if (c.born < 0) { /* it stays put until it is finished */
+      if (c.prog.every(v => v >= 1)) { c.born = T; c.tm = .3 + c.R() * 1.4; c.gl = c.R() * 2; if (c.k === 'bird' && !c.lead) { const up = creatures.filter(q => q.k === 'bird' && !q.lead && q.born >= 0 && !q.leave && q !== c); if (up.length >= (c.f.user || up.some(q => q.f.user) ? 3 : 2)) (up.find(q => !q.f.user) || up[0]).leave = true; } /* two flights at a time, three when some are the user's own, and the sheet's own leave first */ }
+      else if (c.f.done || c.f.dead) { if (c.prog.some(v => v > 0)) c.prog.fill(1); else creatures.splice(n, 1); }
+      continue; }
+    if (c.gone || c.y > y1 + 220) { c.gone = true; creatures.splice(n, 1); continue; }
+    const P = KP[c.k];
+    if (c.k === 'bird') fly(c, dt, y0, y1, P);
+    else if (c.y > y0 - 170 && c.y < y1 + 170) { if (c.k === 'butterfly') flutter(c, dt, P); else wander(c, dt, P); }
+  }
+}
+function waterPath(x, y) {
+  for (let k = 0; k < NR; k++) if (Math.abs(x - riverX(k, y)) < riverW(k, y) / 2 + 4) { const pts = []; for (let v = y - 50; v <= y + 420; v += 10) pts.push([riverX(k, v), v]); const p = mkPath(pts); p.wet = true; p.d0 = 50; return p; }
+  const p = mkPath(ell(7, 7, x, y, 10, 1, 0, -1), true); p.wet = true; return p;
+}
+function roadPath(y) { const pts = []; for (let v = y - 40; v <= y + 420; v += 10) pts.push([vroadX(v), v]); const p = mkPath(pts); p.d0 = 40; return p; }
+/* what is asked for, and where: a few of a kind near a point, kept to a place if one was drawn, or sent along a line */
+function spawn(kind, x, y, R, o = {}) {
+  const out = [], area = o.area || null, rad = o.rad || 28, path = o.path || null, pk = a => a[Math.floor(R() * a.length)], pd = o.pd ?? (path ? path.d0 : 0);
+  const put = (k, p, q) => { const c = mk(k, p[0], p[1], R, q); if (area) { c.area = area; c.hx = x; c.hy = y; c.rad = rad; } out.push(c); return c; };
+  const spot = (ok, r = rad, gap = 17) => { for (let i = 0; i < 14; i++) { const a = R() * 6.283, d = r * Math.sqrt(R()), p = [x + Math.cos(a) * d, y + Math.sin(a) * d]; if (p[0] > 10 && p[0] < W - 10 && (!area || pip(area, p[0], p[1])) && ok(p) && out.every(c => Math.hypot(c.x - p[0], c.y - p[1]) > gap)) return p; } return null; };
+  const dry = p => !waterAt(p[0], p[1], 5), any = () => true, tan = (p, d = 0) => { const a = at(p, d), b = at(p, d + 5); return Math.atan2(b[1] - a[1], b[0] - a[0]); }, first = ok => ok([x, y]) && (!area || pip(area, x, y)) ? [x, y] : spot(ok);
+  const behind = (c, g) => [c.x - Math.cos(c.a) * g * LS, c.y - Math.sin(c.a) * g * LS];
+  if (kind === 'sheep' || kind === 'cow' || kind === 'deer' || kind === 'rabbit') {
+    const n = o.n || { sheep: 2 + (R() * 3 | 0), cow: 1 + (R() * 2 | 0), deer: 1 + (R() < .45 ? 1 : 0), rabbit: 1 + (R() * 2 | 0) }[kind], gap = { sheep: 13, cow: 21, deer: 16, rabbit: 9 }[kind]; let prev = null;
+    for (let i = 0; i < n; i++) {
+      const p = path ? (i ? behind(prev, gap) : at(path, pd)) : i ? spot(dry, rad, gap) : first(dry); if (!p) continue;
+      const q = kind === 'cow' ? { v2: R() < .3 ? 1 : 0, col: R() < .5 ? INK : '#6b4a36' } : kind === 'deer' ? { v2: prev ? 0 : 1 } : kind === 'rabbit' ? { col: pk(['#b9ac9b', '#a08a74', PAPERC]), s: .95 } : {};
+      if (path) { q.a = prev ? prev.a : tan(path, pd); if (prev) { q.lead = prev; q.gap = gap; } else { q.path = path; q.pd = pd; q.mode = 'go'; } }
+      prev = put(kind, p, q); }
+  } else if (kind === 'cart' || kind === 'boat') { if (path) put(kind, at(path, pd), { path, pd, a: tan(path, pd), lat: o.lat || 0, col: pk([PAL.roof, PAL.water, PAL.butter, PAL.leaf]), s: kind === 'boat' ? 1.1 : 1, mode: 'go' }); }
+  else if (kind === 'hen') { let h0 = null; for (let i = 0, n = o.n || 2 + (R() * 2 | 0); i < n; i++) { const p = i ? spot(dry, rad, 9) : first(dry); if (p) { const c = put('hen', p, { col: pk([PAPERC, '#c98d5e', '#e6d3a3']), rad: 22 }); h0 = h0 || c; } }
+    if (h0 && R() < .6) { let prev = h0; for (let i = 0, n = 2 + (R() * 2 | 0); i < n; i++) prev = put('chick', behind(prev, 5), { lead: prev, gap: 4.5, a: prev.a }); } }
+  else if (kind === 'duck') { const wp = path || (o.wet && !area ? waterPath(x, y) : null), d = path ? pd : wp ? wp.d0 : 0, p0 = wp ? at(wp, d) : first(o.wet ? any : dry);
+    if (p0) { let prev = put('duck', p0, Object.assign({ v2: R() < .35 ? 1 : 0, col: R() < .5 ? PAPERC : '#cdbb9f', lat: o.lat || 0 }, wp ? { path: wp, pd: d, a: tan(wp, d), mode: 'go' } : {}));
+      for (let i = 0, n = o.n ? o.n - 1 : 2 + (R() * 3 | 0); i < n; i++) prev = put('duckling', behind(prev, 5.5), { lead: prev, gap: 5.5, a: prev.a }); } }
+  else if (kind === 'fish') { const wp = path || waterPath(x, y), d = path ? pd : wp.d0; let prev = null;
+    for (let i = 0, n = o.n || 3 + (R() * 3 | 0); i < n; i++) prev = prev ? put('fish', behind(prev, 7), { lead: prev, gap: 6 + R() * 3, off: (R() - .5) * 5, a: prev.a, s: .8 + R() * .3 }) : put('fish', at(wp, d), { path: wp, pd: d, a: tan(wp, d), lat: o.lat || 0, mode: 'go' }); }
+  else if (kind === 'bird') { const col = pk(['#565a61', '#4e5967', '#675b50']), n = o.n || 3 + (R() * 3 | 0), p0 = path ? at(path, 0) : [clamp(x, 30, W - 30), y], a0 = path ? tan(path) : R() * 6.283, s = .54 + R() * .1;
+    const L = put('bird', p0, { a: a0, col, s, way: path ? { pts: path.loop ? resample(path.pts, 40).slice(0, -1) : resample(path.pts, 40), i: 1, dir: 1, loop: path.loop, bb: bbOf(path.pts) } : null });
+    for (let i = 1; i < n; i++) { const r = Math.ceil(i / 2), gap = 9 * r, off = (i % 2 ? 1 : -1) * 9.5 * r; put('bird', [p0[0] - (Math.cos(a0) * gap + Math.sin(a0) * off) * LS, p0[1] - (Math.sin(a0) * gap - Math.cos(a0) * off) * LS], { a: a0, col, s: s * (.9 + R() * .15), lead: L, gap, off }); } }
+  else if (kind === 'butterfly') { for (let i = 0, n = o.n || 2 + (R() * 2 | 0); i < n; i++) { const p = i ? spot(any, Math.min(rad, 26), 8) : path ? at(path, 0) : [x, y]; if (p) put('butterfly', p, { col: pk([PAL.poppy, PAL.butter, PAL.violet, PAL.water, PAL.roof2]), s: .85 + R() * .35, rad: area ? rad : 34, path }); } }
+  return out;
+}
+function reset() {
+  SW = innerWidth; H = innerHeight; W = Math.min(SW, 840); PX = Math.round((SW - W) / 2); DPR = Math.min(devicePixelRatio || 1, SW < 700 ? 2 : 1.5); SPR = SW < 700 ? .85 : 1; NR = 1;
+  cv.width = Math.round(SW * DPR); cv.height = Math.round(H * DPR);
+  if (tiles) for (const t of tiles.values()) t.c.width = t.c.height = 0; FIRST = H * .75;
+  scroll = 0; tiles = new Map(); features = []; zones = []; held = null; gest = null; sel = null; pend = []; shapes = []; hintA = used ? 0 : 1; SAFE = document.getElementById('sa').offsetHeight || 0; fid = 1; vel = V0 * .5; T = 0; wet = new Set(); creatures = []; LQ = []; cid = 1; REGO = null; LAKES = new Map();
+  paperPat = cx.createPattern(PAPER, 'repeat'); grainPat = cx.createPattern(GRAIN, 'repeat');
+  if (TEXDPR !== DPR) { TEXDPR = DPR; for (const k of ['tooth', 'gran']) TEX[k] = cx.createPattern(makeTex(k, DPR), 'repeat'); }
+  toolSet = new Set(roster());
+  /* the sheet starts blank: land is only planned for the upper part, and the rest of the first screen leaves as plain paper */
+  nextRow = Math.floor(H * .72 / CH) - 1; ensure();
+  tools = makeTools(); layPots(); recInit();
+}
+function ensure() {
+  while ((nextRow + 1) * CH > -scroll - 190) { genRow(nextRow); nextRow--; }
+  const k0 = Math.floor((-scroll - 240) / TILE), k1 = Math.floor((H - scroll + 10) / TILE); /* never a slab that would be dropped the same moment */
+  for (let k = k0; k <= k1; k++) tileAt(k);
+  for (const [k, t] of tiles) if (t.y0 + scroll > H + 10) { t.c.width = t.c.height = 0; tiles.delete(k); }
+}
+function step(dt) {
+  T += dt; if (rushT > 0 && (rushT -= dt) <= 0) for (const t of tools) t.rush = 0;
+  /* the paper keeps a steady pace, slows if work is about to leave unfinished, and comes a little faster when tools stand idle */
+  let low = -Infinity;
+  for (const f of features) if (!f.dead && !f.done) { const y = (f.bb[1] + f.bb[3]) / 2 + scroll; if (y < H * .97) low = Math.max(low, y); }
+  const idle = tools.filter(t => t.mode === 'idle' && !(t.wait > 0)).length / tools.length;
+  const want = V0 * clamp((H * .98 - low) / (H * .2), .1, 1) * (1 + 1.5 * idle) * (held ? .6 : 1);
+  vel += (want - vel) * (1 - Math.exp(-dt * 1.2));
+  const ds = vel * dt; scroll += ds;
+  ensure();
+  for (const f of features) if (!f.dead && f.bb[1] + scroll > H + 20) f.dead = true;
+  if (features.length > 500) features = features.filter(f => !f.dead);
+  for (let i = zones.length - 1; i >= 0; i--) if (zones[i].bb[1] + scroll > H + 80) zones.splice(i, 1);
+  if (held) heldStep(dt);
+  if (pend.length || shapes.length) settle();
+  lifeStep(dt, -scroll, -scroll + H);
+  if (used && hintA > 0) hintA = Math.max(0, hintA - dt * 2);
+  for (const t of tools) { updTool(t, dt, ds); const k = Math.min(1, dt / .14); t.hx = t.hx === undefined ? t.x : t.hx + (t.x - t.hx) * k; t.hy = t.hy === undefined ? t.y : t.hy + (t.y - t.hy) * k; } /* where each was a moment ago, for a late thumb */
+}
+function render() {
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1;
+  cx.fillStyle = PX > 0 ? '#3a3531' : '#f6f2e8'; cx.fillRect(0, 0, cv.width, cv.height);
+  if (PX > 0) { cx.save(); cx.shadowColor = 'rgba(0,0,0,.45)'; cx.shadowBlur = 30 * DPR; cx.shadowOffsetY = 6 * DPR; cx.fillStyle = '#f6f2e8'; cx.fillRect(PX * DPR, -50, W * DPR, cv.height + 100); cx.restore(); }
+  for (const t of tiles.values()) { const y = Math.round((t.y0 + scroll) * DPR); if (y > cv.height || y + t.c.height < 0) continue; cx.drawImage(t.c, PX * DPR, y); }
+  /* strokes still being laid: shown as the paper will take them, over the sheet */
+  if (wet.size) { cx.save(); cx.beginPath(); cx.rect(PX * DPR, 0, W * DPR, cv.height); cx.clip();
+    for (const st of wet) { const b = st.buf, img = develop(st); cx.globalCompositeOperation = st.opq ? 'source-over' : 'multiply'; cx.globalAlpha = st.a; cx.drawImage(img, 0, 0, b.w, b.h, b.x0 + PX * DPR, b.y0 + Math.round(scroll * DPR), b.w, b.h); }
+    cx.restore(); }
+  if (creatures.length) { cx.save(); cx.beginPath(); cx.rect(PX * DPR, 0, W * DPR, cv.height); cx.clip(); drawLife(cx, DPR, PX, scroll, -scroll, -scroll + H); cx.restore(); }
+  cx.globalCompositeOperation = 'multiply'; cx.globalAlpha = .4;
+  cx.save(); cx.translate(0, Math.round(scroll * DPR) % 256); cx.fillStyle = grainPat; cx.fillRect(PX * DPR, -256, W * DPR, cv.height + 512); cx.restore();
+  cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1;
+  drawPots();
+  const order = tools.filter(t => t !== held?.tool).sort((a, b) => a.lift - b.lift);
+  for (const t of order) drawTool(t);
+  if (held) drawTool(held.tool);
+}
+PAPER = makePaper(); GRAIN = makeGrain();
+reset();
+if (Q.has('t')) { const n = Math.round(+Q.get('t') * 30); for (let i = 0; i < n; i++) step(1 / 30); }
+let lastW = innerWidth;
+addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) > 40) { lastW = innerWidth; reset(); } else { H = innerHeight; cv.width = Math.round(SW * DPR); cv.height = Math.round(H * DPR); layPots(); recInit(); } });
+/* a press on a pot loads the chosen tool; a tap on a tool chooses it (it goes on working); a press anywhere else draws */
+cv.addEventListener('pointerdown', e => {
+  for (let k = 0; held && held.up && k < 400; k++) heldStep(.05); /* a quick second touch: the mark before it is finished at once, not waited for */
+  if (held || gest) return; const x = e.clientX, y = e.clientY, touch = e.pointerType !== 'mouse', pot = hitPot(x, y);
+  e.preventDefault();
+  if (pot) { if (pot.id) { btnId = pot.id; btnT = pot.id === 'reset' ? 0 : T; used = true; if (pot.id === 'reset') reseed(); else startFilm(); } else pickPot(pot); return; }
+  const wide = hitTool(x, y, touch ? 40 : 24);
+  if (!wide && (x < PX - 2 || x > PX + W + 2)) return;
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  if (wide) gest = { pid: e.pointerId, x, y, wide, tight: hitTool(x, y, touch ? 26 : 13) }; /* a tap or a stroke: it shows which once the finger moves or lifts */
+  else begin(e.pointerId, x, y, sel || nearestTool(x, y));
+});
+cv.addEventListener('pointermove', e => {
+  if (gest && e.pointerId === gest.pid && Math.hypot(e.clientX - gest.x, e.clientY - gest.y) > 8) { const g = gest; gest = null; begin(g.pid, g.x, g.y, sel || g.tight || g.wide); } /* a stroke that starts beside some other tool still belongs to the chosen one */
+  if (held && e.pointerId === held.pid && !held.up) { const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const c of ev.length ? ev : [e]) addPt(held, c.clientX, c.clientY); held.px = e.clientX; held.py = e.clientY; }
+  else if (e.pointerType === 'mouse' && !held) cv.className = hitPot(e.clientX, e.clientY) || hitTool(e.clientX, e.clientY, 24) ? 'over' : e.clientX >= PX && e.clientX <= PX + W ? 'sheet' : '';
+});
+for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, e => {
+  if (gest && e.pointerId === gest.pid) { const g = gest; gest = null; used = true;
+    /* a tap right on a tool chooses it, and so does a tap near one. But in the middle of tapping or drawing (a mark made under a second ago) a tap that only comes near a tool, or lands on the chosen one still lying at the hand, is a touch on the paper */
+    const flow = sel && T - (sel.userT || -9) < .8;
+    if (g.tight && g.tight !== sel) sel = g.tight;
+    else if (!flow) sel = g.tight || g.wide;
+    else if (g.x >= PX - 2 && g.x <= PX + W + 2) { begin(g.pid, g.x, g.y, sel); held.up = true; } }
+  if (held && e.pointerId === held.pid) held.up = true;
+});
+cv.addEventListener('lostpointercapture', e => { if (gest && e.pointerId === gest.pid) gest = null; if (held && e.pointerId === held.pid) held.up = true; });
+addEventListener('keydown', e => { if (e.key === 'l') LOOK = 'abcd'['abcd'.indexOf(LOOK) + 1] || 'a'; });
+window.__dbg = { get creatures() { return creatures; }, life: { mk, pose, drawItems, drawLife, lifeStep, spawn, lifeFeat, mkPath, SHAPE, KP, riverX, waterAt, lakeAt, lakeR }, lakes: n => { const o = []; for (let k = 1; k <= n; k++) for (let m = 0; m < 2; m++) { const L = lakeOf(k, m); o.push(L ? [k, m, Math.round(L.x), Math.round(L.y), Math.round(L.r)] : null); } return o; }, set look(v) { LOOK = v; }, get PX() { return PX; }, get H() { return H; }, get W() { return W; }, step, render, get tools() { return tools; }, get features() { return features; }, get zones() { return zones; }, get scroll() { return scroll; }, get vel() { return vel; },
+  grabAt: (x, y) => { const t = hitTool(x, y); return t && t.type; }, get sel() { return sel; }, reseed, startFilm, endFilm, get film() { return film; }, get rec() { return REC; }, recDur, filmCan, recPick, recTier, mux, recFrame, get btns() { return btns; }, get seed() { return SEED; }, choose(type, pot) { sel = tools.find(t => t.type === type) || null; if (sel && pot !== undefined) sel.pot = pot; return !!sel; }, get pots() { return pots; }, get shapes() { return shapes; }, get pend() { return pend; }, get held() { return held; },
+  stats() { const live = features.filter(f => !f.dead), open = live.filter(f => !f.done);
+    return { t: +T.toFixed(1), vel: +vel.toFixed(1), busy: tools.filter(t => t.mode !== 'idle').length + '/' + tools.length, modes: tools.map(t => t.type + ':' + t.mode).join(' '), feats: live.length, open: open.length,
+      queue: (() => { const q = {}; for (const f of open) for (const st of f.stages) if (!st.done && (f.user || (f.bb[1] + f.bb[3]) / 2 + scroll >= st.band * H)) q[st.tool] = (q[st.tool] || 0) + Math.round(st.strokes.reduce((a, b) => a + b.len + 40, 0)); return q; })(),
+      lowest: Math.round(Math.max(0, ...open.map(f => ((f.bb[1] + f.bb[3]) / 2 + scroll) / H * 100))), wet: wet.size, pool: POOL.length }; } };
+last = performance.now();
+if (!Q.has('still')) (function f(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!film) { step(dt); render(); recFrame(dt); drawHint(); } requestAnimationFrame(f); })(last); else { render(); drawHint(); }
+</script></body></html>
