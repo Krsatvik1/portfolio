@@ -905,7 +905,7 @@ function drawTool(t) {
   g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.translate(sx, sy); g.rotate(t.ang); g.scale(s, s);
   const ty = t.type, body = { pencil: '#3e5c4f', cpencil: t.col, pen: '#2a2523', bpen: '#3b3f47', brushW: '#b0442f', brushR: '#2f4859', marker: '#ece8df', crayon: t.col }[ty];
   const Xm = x => XL(ty, x), P = p => poly(g, p.map(q => [Xm(q[0]), q[1]])), Rc = (x0, x1, y0, y1, col) => rect(g, Xm(x0), Xm(x1), y0, y1, col), FR = (x, y, w, h) => g.fillRect(Xm(x), y, Xm(x + w) - Xm(x), h);
-  if (t === sel) { const m = inHand(); g.lineJoin = 'round'; poly(g, SIL[ty]); g.lineWidth = 9.4 + 2.6 * m; g.strokeStyle = 'rgba(38,39,44,.9)'; g.stroke(); g.lineWidth = 5.8; g.strokeStyle = '#f6f2e8'; g.stroke(); if (m > 0) { g.globalAlpha = m; g.strokeStyle = '#26272c'; g.stroke(); g.lineWidth = 2.6; g.strokeStyle = '#f6f2e8'; g.stroke(); g.globalAlpha = 1; } } /* a pale line kept next to the tool, so a dark tool does not sink into its ring */ /* chosen: a thin pale ring round it. In your hand, drawing: the ring goes dark and a little heavier, and stays so a moment after the mark */
+  if (t === sel) { const m = inHand(); g.lineJoin = 'round'; poly(g, SIL[ty]); g.lineWidth = 5.6 + 1.2 * m; g.strokeStyle = m > 0 ? `rgba(38,39,44,${.85 + .15 * m})` : 'rgba(38,39,44,.85)'; g.stroke(); if (m < 1) { g.globalAlpha = 1 - m; g.lineWidth = 3.4; g.strokeStyle = '#f6f2e8'; g.stroke(); g.globalAlpha = 1; } } /* chosen: a thin pale line round it inside a thin dark one. In your hand, drawing: the pale line goes and only a dark outline is left, hugging the tool, and stays a moment after the mark */
   poly(g, SIL[ty]); g.fillStyle = cyl(g, body, HW[ty]); g.fill();
   if (ty === 'pencil' || ty === 'cpencil') {
     P([[7, -1.4], [24, -4.6], [24, 4.6], [7, 1.4]]); g.fillStyle = cyl(g, '#e6c597', 4.6); g.fill();
@@ -975,6 +975,13 @@ function pickPot(p) {
   sel.pot = p.i; potBump = p.i; potT = T; used = true;
 }
 /* the words for someone who has not touched it yet: put on after the film has taken its frame, so they are never in a film */
+/* how long the film has been running, beside the share button: it starts when the film does (once the first screen has gone by). Put on after the film has taken its frame, so it is never in a film */
+function drawTimer() {
+  const R = REC, b = btns.find(q => q.id === 'share'); if (!b || !R || !R.ok || !filmGate() || film) return;
+  const t = Math.floor(R.clock), txt = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`, g = cx; g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g.font = '600 11px ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  const y = b.y - b.r - 7, w = g.measureText(txt).width + 10; g.globalAlpha = Math.min(1, (R.clock) / .6); g.fillStyle = 'rgba(246,242,232,.82)'; g.beginPath(); g.roundRect ? g.roundRect(b.x - w / 2, y - 11, w, 15, 7.5) : g.rect(b.x - w / 2, y - 11, w, 15); g.fill();
+  g.fillStyle = PAL.ink; g.globalAlpha *= .78; g.fillText(txt, b.x, y); g.restore(); }
 function drawHint() { if (hintA <= .01) return; const g = cx; g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalAlpha = .5 * hintA; g.fillStyle = PAL.ink; g.font = '500 13px ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.fillText('tap a tool, tap a paint, draw anywhere', PX + W / 2, pots[0].y - pots[0].r - 15); g.restore(); }
 function drawPots() {
   const g = cx, cur = sel ? sel.pot : -1, mine = inHand(); g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -1020,11 +1027,13 @@ function mrDrop(m) { m.dead = true; m.chunks.length = 0; try { if (m.mr.state !=
 function recClear() { const R = REC; if (!R) return; for (const m of R.mrs) mrDrop(m); R.mrs = []; }
 function tierEnd(t) { t.ok = false; t.gops = []; try { if (t.enc && t.enc.state !== 'closed') t.enc.close(); } catch (_) {} }
 function recPlain(R) { if (REC !== R) return; R.ok = false; R.mode = ''; R.mime = filmMime(); if (!R.mime) return; try { R.stream = rec.captureStream(FILM_FPS); R.mode = 'mr'; R.ok = true; } catch (_) {} }
-const recSize = () => [720, Math.round(Math.min(16 / 9, H * .86 / W) * 720 / 2) * 2];
+const recSize = () => [720, 1280]; /* every film is 9 by 16, a reel, on a phone or a desk */
+/* how wide a strip of the paper the film shows: all of it on a phone; on a desk, a 9 by 16 window down the middle, wide enough for the row of paints and the two buttons, with bare paper above if the screen is not tall enough for it */
+const recWin = () => { const xs = [...pots, ...btns].flatMap(q => [q.x - q.r, q.x + q.r]), row = xs.length ? Math.max(...xs) - Math.min(...xs) + 40 : 0; return Math.min(W, Math.max(row, H * .86 * 9 / 16)); };
 function recInit() {
   if (REC) { recClear(); for (const t of REC.tiers) tierEnd(t); if (REC.stream) for (const t of REC.stream.getTracks()) t.stop(); }
   const [w, h] = recSize(); rec.width = w; rec.height = h; /* the lower part of the screen, 9 by 16 on a phone: the strip at the top where the paper is still bare is left out */
-  const R = REC = { w, h, mode: '', ok: false, tiers: [], clock: 0, last: -1, mrs: [], mime: null, stream: null, pre: 16.7, gov: 0, gt: 0, gs: 0, gn: 0, shed: 0 };
+  const R = REC = { w, h, sw: recWin(), mode: '', ok: false, tiers: [], clock: 0, last: -1, mrs: [], mime: null, stream: null, pre: 16.7, gov: 0, gt: 0, gs: 0, gn: 0, shed: 0 };
   if (Q.get('film') === 'off') return; /* no film at all, to see what the film costs */
   if (!window.VideoEncoder || !window.VideoFrame || Q.get('film') === 'mr') { recPlain(R); return; }
   (async () => {
@@ -1049,7 +1058,9 @@ function recOut(R, t, ch, meta) {
   const gp = L[L.length - 1]; if (gp) gp.s.push({ d, t: ch.timestamp, key: ch.type === 'key' });
 }
 /* the sheet as it is on the screen now, into the film */
-function recDraw() { const R = REC, k = W / R.w, y = H - R.h * k; if (y < 0) { rg.fillStyle = '#f6f2e8'; rg.fillRect(0, 0, R.w, R.h); } rg.drawImage(cv, PX * DPR, y * DPR, W * DPR, R.h * k * DPR, 0, 0, R.w, R.h); } /* a screen grown shorter than the film since it began leaves paper at the top */
+function recDraw() { const R = REC, sw = Math.min(R.sw, W), k = sw / R.w, sh = R.h * k, y = H - sh, x = PX + (W - sw) / 2, top = Math.max(0, -y);
+  if (top) { rg.fillStyle = PAPER ? rg.createPattern(PAPER, 'repeat') || '#f6f2e8' : '#f6f2e8'; rg.fillRect(0, 0, R.w, top / k + 1); } /* a screen shorter than the film leaves bare paper at the top */
+  rg.drawImage(cv, x * DPR, (y + top) * DPR, sw * DPR, (sh - top) * DPR, 0, top / k, R.w, R.h - top / k); }
 function recFrame(dt) {
   const R = REC; if (!R || !R.ok || !filmGate()) return;
   R.clock += dt;
@@ -1129,7 +1140,7 @@ function filmWords(f) {
   const what = f.drew ? `I drew along with the pencils and brushes for ${t}${sp}.` : `${t[0].toUpperCase() + t.slice(1)} of pencils and brushes drawing a countryside on their own${sp}.`;
   const how = 'No AI: every line is code' + (f.drew ? ', and some of them are mine.' : '.');
   const go = f.drew ? `Draw your own: ${FILM_URL}` : `Watch it, or pick up a pencil: ${FILM_URL}`;
-  return { x: `${what} ${how}\n\n${go}\n\n@_allotropes #creativecoding #generativeart`, ig: `${what} ${how}\n\n${go}\n\n@allotropes.design\n\n#creativecoding #generativeart #proceduralart #sketchbook #illustration #mapart` };
+  return { x: `${what} ${how}\n\n${go}\n\n@krsatvik #creativecoding #generativeart`, ig: `${what} ${how}\n\n${go}\n\n@kr.satvik\n\n#creativecoding #generativeart #proceduralart #sketchbook #illustration #mapart` };
 }
 function filmFile() { const f = film; return new File([f.blob], `draw-along-${f.seed}.${f.ext}`, { type: f.blob.type }); }
 function filmReady() {
@@ -1639,7 +1650,7 @@ function spawn(kind, x, y, R, o = {}) {
   return out;
 }
 function reset() {
-  SW = innerWidth; H = innerHeight; W = Math.min(SW, 840); PX = Math.round((SW - W) / 2); DPR = Math.min(devicePixelRatio || 1, SW < 700 ? 2 : 1.5); SPR = SW < 700 ? .85 : 1; NR = 1;
+  SW = innerWidth; H = innerHeight; W = Math.min(SW, 840); PX = Math.round((SW - W) / 2); DPR = Q.has('dpr') ? +Q.get('dpr') : Math.min(devicePixelRatio || 1, SW < 700 ? 2 : 1.5); /* ?dpr= sharper, for making a reel */ SPR = SW < 700 ? .85 : 1; NR = 1;
   cv.width = Math.round(SW * DPR); cv.height = Math.round(H * DPR);
   if (tiles) for (const t of tiles.values()) t.c.width = t.c.height = 0; FIRST = H * .75;
   scroll = 0; tiles = new Map(); features = []; zones = []; held = null; gest = null; sel = null; pend = []; shapes = []; hintA = used ? 0 : 1; SAFE = document.getElementById('sa').offsetHeight || 0; fid = 1; vel = V0 * .5; T = 0; wet = new Set(); creatures = []; LQ = []; cid = 1; REGO = null; LAKES = new Map();
@@ -1739,5 +1750,5 @@ function perfNote(gap, a, b, c) { const P = PERF, k = .05; P.n++; P.gap += (gap 
 function drawStats() { const g = cx, R = REC, P = PERF; g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.font = '500 11px ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif'; g.textAlign = 'left';
   const L = [`${(1000 / P.gap).toFixed(0)} frames a second, ${(100 * P.slow / Math.max(1, P.n)).toFixed(0)}% slow`, `step ${P.step.toFixed(1)}  draw ${P.draw.toFixed(1)}  film ${P.cap.toFixed(1)} ms`, `film: ${R && R.ok ? (R.mode === 'wc' ? 'coders ' + R.tiers.filter(t => t.ok).map(t => t.div).join(' ') + (R.shed ? ', shed ' + R.shed : '') : 'recorders ' + R.mrs.length) : 'off'}`, `${W}x${H} @${DPR}  ${creatures.length} alive`];
   g.fillStyle = 'rgba(246,242,232,.86)'; g.fillRect(PX + 6, 6, 200, 12 + 14 * L.length); g.fillStyle = PAL.ink; L.forEach((t, i) => g.fillText(t, PX + 12, 22 + 14 * i)); g.restore(); }
-if (!Q.has('still')) (function f(now) { const gap = now - last, dt = Math.min(.05, gap / 1000); last = now; if (!film) { const t0 = performance.now(); step(dt); const t1 = performance.now(); render(); const t2 = performance.now(); recFrame(dt); recGovern(gap); perfNote(gap, t1 - t0, t2 - t1, performance.now() - t2); drawHint(); if (Q.has('stats')) drawStats(); } requestAnimationFrame(f); })(last); else { render(); drawHint(); }
+if (!Q.has('still')) (function f(now) { const gap = now - last, dt = Math.min(.05, gap / 1000); last = now; if (!film) { const t0 = performance.now(); step(dt); const t1 = performance.now(); render(); const t2 = performance.now(); recFrame(dt); recGovern(gap); perfNote(gap, t1 - t0, t2 - t1, performance.now() - t2); drawHint(); drawTimer(); if (Q.has('stats')) drawStats(); } requestAnimationFrame(f); })(last); else { render(); drawHint(); }
 </script></body></html>
