@@ -36,7 +36,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-l
 .ground i{border-left:1px solid var(--line)}.ground i:last-child{border-right:1px solid var(--line)}
 .top{display:flex;justify-content:space-between;align-items:stretch}
 .tab{display:inline-flex;align-items:center;justify-content:center;background:var(--ink);color:#fff;font-family:"ringold-sans",sans-serif;font-size:9vw;line-height:1;height:15vw;padding:1.6vw 6vw 0}
-main{padding:16vw var(--pad) 12vw;display:grid;grid-template-columns:1fr;row-gap:12vw;max-width:var(--max,none);margin:0 auto}
+main{padding:0 var(--pad) 12vw;display:grid;grid-template-columns:1fr;row-gap:6vw;max-width:var(--max,none);margin:0 auto}
 .card{display:flex;flex-direction:column;min-width:0}
 .tags{display:flex;justify-content:flex-end;height:var(--tag)}
 .tg{width:var(--tag);height:var(--tag);border:1px solid var(--ink);border-bottom:0;margin-left:-1px;display:grid;place-items:center;background:#fff;position:relative}
@@ -49,6 +49,7 @@ main{padding:16vw var(--pad) 12vw;display:grid;grid-template-columns:1fr;row-gap
 .media video{display:block;width:100%;height:100%;object-fit:cover;background:#f5f5f4}
 .cap{flex:1;border:1px solid var(--ink);border-top:0;padding:16px 16px 18px;background:rgba(255,255,255,.85)}
 .cap time{display:block;font-size:12px;line-height:16px;color:var(--mute);margin-bottom:10px;letter-spacing:.01em}
+.cap time b{font:400 28px/1 "ringold-sans",sans-serif;color:var(--ink);margin-right:5px;letter-spacing:0;font-variant-numeric:tabular-nums}
 .cap p{margin:0;font-size:19px;line-height:1.22;font-weight:500;letter-spacing:-.012em;white-space:pre-line;text-wrap:pretty}
 .links{display:flex}
 .ln{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;height:48px;padding:0 12px 0 16px;border:1px solid var(--ink);border-top:0;margin-left:-1px;background:#fff;font-size:15px;letter-spacing:-.005em;white-space:nowrap;transition:background .2s,color .2s}
@@ -58,8 +59,9 @@ main{padding:16vw var(--pad) 12vw;display:grid;grid-template-columns:1fr;row-gap
 @media (hover:hover){.ln:hover{background:var(--ink);color:#fff}.ln.on:hover{background:#fff;color:var(--ink)}.ln:hover svg{transform:translate(2px,-2px)}
   .card .media video{transition:transform .5s cubic-bezier(.2,.7,.2,1)}.card .media:hover video{transform:scale(1.03)}}
 /* portfolio: the live home in a hairline laptop, the page scrolling by itself */
-.fm{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;background:#fff}
-.lap{width:82%}
+.fm{aspect-ratio:5/4;display:flex;align-items:center;justify-content:center;background:#fff}
+.lap{width:94%}
+@media (min-width:700px){.fm{aspect-ratio:1/1}.lap{width:82%}}
 .scr{border:1px solid var(--ink);border-bottom:0;border-radius:12px 12px 0 0;padding:3.2% 3.2% 3.6%;background:#fff}
 .win{aspect-ratio:16/10;overflow:hidden;border:1px solid var(--ink);position:relative}
 .win img{display:block;width:100%;height:auto;animation:pan 46s cubic-bezier(.45,0,.55,1) 1s infinite alternate}
@@ -82,7 +84,7 @@ main{padding:16vw var(--pad) 12vw;display:grid;grid-template-columns:1fr;row-gap
 .sq svg{width:22px;height:22px}
 .sq:disabled{color:var(--line);cursor:default}
 .vbtn{display:flex}
-.vm{min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 0;position:relative;touch-action:pan-y}
+.vm{min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:12px 0;position:relative;touch-action:pan-y}
 .vf{position:relative;max-width:100%;max-height:100%;border:1px solid var(--ink);background:#f5f5f4}
 .vf video{display:block;width:100%;height:100%;object-fit:contain}
 .dots{position:absolute;left:0;right:0;bottom:-1px;display:flex;justify-content:center;gap:0}
@@ -114,11 +116,15 @@ body.lock{overflow:hidden}
   .end .blk{align-items:flex-end}
   #v{grid-template-columns:1fr 380px;grid-template-rows:56px 1fr;column-gap:0}
   .vt{grid-column:1/3}
-  .vm{padding:16px 40px 40px 0}
+  .vm{padding:16px 40px 40px 0;justify-content:center}
   .vb{align-self:end;margin:0 0 40px;max-width:none}
 }
 @media (prefers-reduced-motion:reduce){.win img{animation:none}}
 </style>
+<!-- analytics: GA4 G-DDSE78JR6C (Portfolio account, krsatvik@gmail) and Clarity zs3be4toii; added at publish, not in the working file -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-DDSE78JR6C"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-DDSE78JR6C');
+(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","zs3be4toii");</script>
 </head>
 <body>
 <div class="ground" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -129,7 +135,7 @@ body.lock{overflow:hidden}
   <button class="media" type="button" style="aspect-ratio:9/16" aria-label="draw along">
     <video muted loop playsinline preload="none" data-src="/bio/media/draw.mp4" data-poster="/bio/media/draw.webp"></video>
   </button>
-  <div class="cap"><time>12 dec</time><p>draw along</p></div>
+  <div class="cap"><time><b>12</b> dec</time><p>draw along</p></div>
   <nav class="links"><a class="ln on" href="https://krsatvik.xyz/draw">try it<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></nav>
 </article>
 <a class="card folio" id="folio" href="https://krsatvik.xyz/" style="--o:5">
@@ -144,7 +150,7 @@ body.lock{overflow:hidden}
   <button class="media" type="button" style="aspect-ratio:9/16" aria-label="How the ASCII heron is drawn in #html: shapes, light, a grid, letters, colour.">
     <video muted loop playsinline preload="none" data-src="/bio/media/heron-breakdown.mp4" data-poster="/bio/media/heron-breakdown.webp"></video>
   </button>
-  <div class="cap"><time>12 dec</time><p>How the ASCII heron is drawn in #html: shapes, light, a grid, letters, colour.</p></div>
+  <div class="cap"><time><b>12</b> dec</time><p>How the ASCII heron is drawn in #html: shapes, light, a grid, letters, colour.</p></div>
   <nav class="links"><a class="ln" href="https://www.instagram.com/reel/Dg1oL6ApCEm/" target="_blank" rel="noopener">instagram<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a><a class="ln" href="https://x.com/krsatvik/status/2131633516572209342" target="_blank" rel="noopener">x<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></nav>
 </article>
 <article class="card" id="heron" style="--o:3">
@@ -152,7 +158,7 @@ body.lock{overflow:hidden}
   <button class="media" type="button" style="aspect-ratio:9/16" aria-label="ASCII heron in #html">
     <video muted loop playsinline preload="none" data-src="/bio/media/heron.mp4" data-poster="/bio/media/heron.webp"></video>
   </button>
-  <div class="cap"><time>10 dec</time><p>ASCII heron in #html
+  <div class="cap"><time><b>10</b> dec</time><p>ASCII heron in #html
 
 Inspired by @ascii.in.motion</p></div>
   <nav class="links"><a class="ln" href="https://www.instagram.com/reel/DgxBfEVpigs/" target="_blank" rel="noopener">instagram<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a><a class="ln" href="https://x.com/krsatvik/status/2131090469702787463" target="_blank" rel="noopener">x<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></nav>
@@ -162,7 +168,7 @@ Inspired by @ascii.in.motion</p></div>
   <button class="media" type="button" style="aspect-ratio:1/1" aria-label="#game over">
     <video muted loop playsinline preload="none" data-src="/bio/media/game-over.mp4" data-poster="/bio/media/game-over.webp"></video>
   </button>
-  <div class="cap"><time>8 dec</time><p>#game over</p></div>
+  <div class="cap"><time><b>8</b> dec</time><p>#game over</p></div>
   <nav class="links"><a class="ln" href="https://www.instagram.com/reel/DgsPuXLpvQa/" target="_blank" rel="noopener">instagram<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a><a class="ln" href="https://x.com/krsatvik/status/2130380102991245402" target="_blank" rel="noopener">x<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></nav>
 </article>
 <article class="card" id="watching" style="--o:6">
@@ -170,7 +176,7 @@ Inspired by @ascii.in.motion</p></div>
   <button class="media" type="button" style="aspect-ratio:1/1" aria-label="I told you, it is #watching">
     <video muted loop playsinline preload="none" data-src="/bio/media/watching.mp4" data-poster="/bio/media/watching.webp"></video>
   </button>
-  <div class="cap"><time>7 dec</time><p>I told you, it is #watching</p></div>
+  <div class="cap"><time><b>7</b> dec</time><p>I told you, it is #watching</p></div>
   <nav class="links"><a class="ln" href="https://www.instagram.com/reel/DgoTobeBddf/" target="_blank" rel="noopener">instagram<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a><a class="ln" href="https://x.com/krsatvik/status/2129757791112097831" target="_blank" rel="noopener">x<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></nav>
 </article>
 <article class="card" id="break-time" style="--o:7">
@@ -178,7 +184,7 @@ Inspired by @ascii.in.motion</p></div>
   <button class="media" type="button" style="aspect-ratio:1/1" aria-label="#break time...">
     <video muted loop playsinline preload="none" data-src="/bio/media/break-time.mp4" data-poster="/bio/media/break-time.webp"></video>
   </button>
-  <div class="cap"><time>6 dec</time><p>#break time...</p></div>
+  <div class="cap"><time><b>6</b> dec</time><p>#break time...</p></div>
   <nav class="links"><a class="ln" href="https://www.instagram.com/reel/Dgm39rev9V6/" target="_blank" rel="noopener">instagram<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a><a class="ln" href="https://x.com/krsatvik/status/2129556882323026326" target="_blank" rel="noopener">x<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></nav>
 </article>
 <article class="card" id="air-purifier" style="--o:8">
@@ -186,7 +192,7 @@ Inspired by @ascii.in.motion</p></div>
   <button class="media" type="button" style="aspect-ratio:1/1" aria-label="Feel the air of your air purifier">
     <video muted loop playsinline preload="none" data-src="/bio/media/purifier.mp4" data-poster="/bio/media/purifier.webp"></video>
   </button>
-  <div class="cap"><time>5 dec</time><p>Feel the air of your air purifier</p></div>
+  <div class="cap"><time><b>5</b> dec</time><p>Feel the air of your air purifier</p></div>
   <nav class="links"><a class="ln" href="https://www.instagram.com/reel/DgjpAulJKoU/" target="_blank" rel="noopener">instagram<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a><a class="ln" href="https://x.com/krsatvik/status/2129103193175158998" target="_blank" rel="noopener">x<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></nav>
 </article>
 <article class="card" id="ink" style="--o:9">
@@ -194,7 +200,7 @@ Inspired by @ascii.in.motion</p></div>
   <button class="media" type="button" style="aspect-ratio:1/1" aria-label="Shouldn&#x27;t we let the #ink dry?">
     <video muted loop playsinline preload="none" data-src="/bio/media/ink-01-toggle.mp4" data-poster="/bio/media/ink-01-toggle.webp"></video>
   </button>
-  <div class="cap"><time>4 dec</time><p>Shouldn&#x27;t we let the #ink dry?</p></div>
+  <div class="cap"><time><b>4</b> dec</time><p>Shouldn&#x27;t we let the #ink dry?</p></div>
   <nav class="links"><a class="ln" href="https://www.instagram.com/p/DghGIbLGAGz/" target="_blank" rel="noopener">instagram<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a><a class="ln" href="https://x.com/krsatvik/status/2128744631689191865" target="_blank" rel="noopener">x<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></nav>
 </article>
 <article class="card" id="darkmode" style="--o:10">
@@ -202,7 +208,7 @@ Inspired by @ascii.in.motion</p></div>
   <button class="media" type="button" style="aspect-ratio:1/1" aria-label="Who knew #darkmode was just the sun going home?">
     <video muted loop playsinline preload="none" data-src="/bio/media/darkmode.mp4" data-poster="/bio/media/darkmode.webp"></video>
   </button>
-  <div class="cap"><time>3 dec</time><p>Who knew #darkmode was just the sun going home?</p></div>
+  <div class="cap"><time><b>3</b> dec</time><p>Who knew #darkmode was just the sun going home?</p></div>
   <nav class="links"><a class="ln" href="https://www.instagram.com/reel/DgeurKeJBc8/" target="_blank" rel="noopener">instagram<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a><a class="ln" href="https://x.com/krsatvik/status/2128411292612309179" target="_blank" rel="noopener">x<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></nav>
 </article>
 <article class="card" id="loading" style="--o:11">
@@ -210,7 +216,7 @@ Inspired by @ascii.in.motion</p></div>
   <button class="media" type="button" style="aspect-ratio:1/1" aria-label="#loading ...">
     <video muted loop playsinline preload="none" data-src="/bio/media/loading-01-thinking.mp4" data-poster="/bio/media/loading-01-thinking.webp"></video>
   </button>
-  <div class="cap"><time>2 dec</time><p>#loading ...</p></div>
+  <div class="cap"><time><b>2</b> dec</time><p>#loading ...</p></div>
   <nav class="links"><a class="ln" href="https://www.instagram.com/p/DgdJxObk0qO/" target="_blank" rel="noopener">instagram<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a><a class="ln" href="https://x.com/krsatvik/status/2128195117278482797" target="_blank" rel="noopener">x<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></nav>
 </article>
 <article class="card wide" id="keep-working" style="--o:12">
@@ -218,7 +224,7 @@ Inspired by @ascii.in.motion</p></div>
   <button class="media" type="button" style="aspect-ratio:16/9" aria-label="stop hitting tab. get claude on your desktop.">
     <video muted loop playsinline preload="none" data-src="/bio/media/keep-working.mp4" data-poster="/bio/media/keep-working.webp"></video>
   </button>
-  <div class="cap"><time>12 nov</time><p>stop hitting tab. get claude on your desktop.</p></div>
+  <div class="cap"><time><b>12</b> nov</time><p>stop hitting tab. get claude on your desktop.</p></div>
   <nav class="links"><a class="ln on" href="https://krsatvik.xyz/get-keep-working">try it<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a><a class="ln" href="https://www.instagram.com/reel/DfnOkL2zjTr/" target="_blank" rel="noopener">instagram<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a><a class="ln" href="https://x.com/krsatvik/status/2120591667099279823" target="_blank" rel="noopener">x<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></nav>
 </article>
 <footer class="card end" id="end" style="--o:13">

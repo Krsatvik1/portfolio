@@ -1,7 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="robots" content="noindex"><link rel="icon" href="data:,"><meta name="theme-color" content="#f6f2e8"><title>draw along</title>
+<meta name="robots" content="noindex">
+<!-- analytics: GA4 G-DDSE78JR6C (Portfolio account, krsatvik@gmail) and Clarity zs3be4toii; added at publish, not in the working file -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-DDSE78JR6C"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-DDSE78JR6C');
+(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","zs3be4toii");</script>
+<link rel="icon" href="data:,"><meta name="theme-color" content="#f6f2e8"><title>draw along</title>
 <style>
 html,body{margin:0;height:100%;background:#f6f2e8;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;touch-action:none;cursor:default}
@@ -16,7 +21,7 @@ canvas.over{cursor:pointer}canvas.sheet,canvas.held{cursor:crosshair}
 #film.share .dn,#film.save .up{display:none}
 #fn{margin:-8px 0 0;height:16px;flex:none;font:500 13px/16px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.01em;color:#e9e2d4;opacity:0;transition:opacity .25s}
 #fn.on{opacity:.8}
-</style></head><body><canvas id="c"></canvas><i id="sa" style="position:fixed;left:0;bottom:0;width:0;height:env(safe-area-inset-bottom,0px)"></i>
+</style></head><body><canvas id="c"></canvas><i id="sa" style="position:fixed;left:0;bottom:0;width:0;height:env(safe-area-inset-bottom,0px)"></i><i id="sat" style="position:fixed;left:0;top:0;width:0;height:env(safe-area-inset-top,0px)"></i>
 <div id="film" hidden><video id="pv" playsinline muted loop autoplay></video><img id="pi" alt=""><div id="fb"><button id="fx" aria-label="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button id="fs" aria-label="share"><svg viewBox="0 0 24 24"><path class="up" d="M12 15V4M7.5 8.2L12 3.8l4.5 4.4"/><path class="dn" d="M12 4v11M7.5 10.8L12 15.2l4.5-4.4"/><path d="M5 13.5V20h14v-6.5"/></svg></button></div><p id="fn"></p></div>
 <script>
 'use strict';
@@ -31,6 +36,10 @@ canvas.over{cursor:pointer}canvas.sheet,canvas.held{cursor:crosshair}
 const Q = new URLSearchParams(location.search);
 const cv = document.getElementById('c'), cx = cv.getContext('2d');
 let SEED = Q.has('seed') ? +Q.get('seed') : (Math.random() * 1e9) | 0;
+/* what people do here, for the site's analytics: sent only if the page has been given gtag or clarity when it is published, otherwise nothing happens. It never throws */
+function track(name, params) { try { if (typeof window.gtag === 'function') window.gtag('event', name, params || {}); if (typeof window.clarity === 'function') window.clarity('event', name); } catch (_) {} }
+/* the journey waits for a press of start. A still, a jump in time (?t=) or a recorder stepping the page itself begin already under way */
+let started = Q.has('still') || Q.has('t'), startAt = -1e9, startDown = null, startNudge = -1e9;
 
 /* ---------- numbers ---------- */
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
@@ -959,7 +968,7 @@ function hitTool(x, y, r = 30) {
 
 /* ---------- you: tap a tool to choose it, tap a pot to load it, then draw anywhere and it comes to your hand ---------- */
 /* the pots hold only colours the picture already uses; what a mark becomes follows its colour */
-const POTS = [['graphite', 'road'], ['ink', 'fence'], ['water', 'water'], ['leaf', 'green'], ['meadow', 'grass'], ['wheat', 'field'], ['roof', 'roof']].map(([k, kind], i) => ({ i, col: PAL[k], kind }));
+const POTS = [['graphite', 'road'], ['ink', 'fence'], ['water', 'water'], ['leaf', 'green'], ['meadow', 'grass'], ['wheat', 'field'], ['roof', 'roof']].map(([k, kind], i) => ({ i, col: PAL[k], kind, name: k }));
 const POT0 = { pencil: 0, pen: 1, bpen: 1, brushW: 2, brushR: 2, marker: 6, crayon: 3, cpencil: 5 }, POT_TOOL = ['pencil', 'pen', 'brushW', 'crayon', 'brushW', 'cpencil', 'marker'];
 let btns = [], btnT = -9, btnId = '';
 const inHand = () => held ? 1 : sel ? clamp(1 - (T - (sel.userT ?? -9)) / .5, 0, 1) : 0; /* 1 while you are drawing, falling away just after */
@@ -971,8 +980,8 @@ function layPots() {
 }
 const hitPot = (x, y) => { let b = null, bd = Infinity; for (const p of pots.concat(btns)) { const d = Math.hypot(x - p.x, y - p.y); if (d < p.r + 6 && d < bd) { bd = d; b = p; } } return b; };
 function pickPot(p) {
-  if (!sel) sel = tools.find(t => t.type === POT_TOOL[p.i]) || tools.find(t => POT0[t.type] === p.i) || tools[0];
-  sel.pot = p.i; potBump = p.i; potT = T; used = true;
+  if (!sel) { sel = tools.find(t => t.type === POT_TOOL[p.i]) || tools.find(t => POT0[t.type] === p.i) || tools[0]; track('tool_choose', { tool: sel.type, by: 'paint' }); }
+  sel.pot = p.i; potBump = p.i; potT = T; used = true; track('paint_choose', { paint: p.name, tool: sel.type });
 }
 /* the words for someone who has not touched it yet: put on after the film has taken its frame, so they are never in a film */
 /* how long the film has been running, beside the share button: it starts when the film does (once the first screen has gone by). Put on after the film has taken its frame, so it is never in a film */
@@ -983,8 +992,35 @@ function drawTimer() {
   const y = b.y - b.r - 7, w = g.measureText(txt).width + 10; g.globalAlpha = Math.min(1, (R.clock) / .6); g.fillStyle = 'rgba(246,242,232,.82)'; g.beginPath(); g.roundRect ? g.roundRect(b.x - w / 2, y - 11, w, 15, 7.5) : g.rect(b.x - w / 2, y - 11, w, 15); g.fill();
   g.fillStyle = PAL.ink; g.globalAlpha *= .78; g.fillText(txt, b.x, y); g.restore(); }
 function drawHint() { if (hintA <= .01) return; const g = cx; g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalAlpha = .5 * hintA; g.fillStyle = PAL.ink; g.font = '500 13px ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.fillText('tap a tool, tap a paint, draw anywhere', PX + W / 2, pots[0].y - pots[0].r - 15); g.restore(); }
+/* start: the first screen is the sheet with the tools lying on it and one round button in the paper, made like the reset and share buttons and larger, with a sign of going in it and the word under it. It goes once pressed */
+function startBtn() { const ph = SW < 700; return { x: PX + W / 2, y: Math.round(H * .45), r: ph ? 31 : SW > 1000 ? 36 : 34 }; }
+function drawStart() {
+  const now = performance.now(), out = started ? clamp((now - startAt) / 320, 0, 1) : 0; if (out >= 1) return;
+  const b = startBtn(), g = cx, down = startDown !== null ? 1 : 0, nudge = clamp(1 - (now - startNudge) / 420, 0, 1), k0 = (1 - .06 * down) * (1 + .07 * Math.sin(nudge * Math.PI)) * (1 - .25 * ease(out)), r = b.r * k0, x = b.x, y = b.y, A = 1 - out;
+  const lin = (a, c) => { const q = g.createLinearGradient(x - r * .7, y - r * .7, x + r * .7, y + r * .7); q.addColorStop(0, a); q.addColorStop(1, c); return q; };
+  g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalAlpha = A;
+  g.save(); g.shadowColor = 'rgba(45,32,20,.34)'; g.shadowBlur = (9 - 3 * down) * DPR; g.shadowOffsetX = (4 - 2 * down) * DPR; g.shadowOffsetY = (6 - 3 * down) * DPR; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fillStyle = '#e9e4d8'; g.fill(); g.restore();
+  g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fillStyle = lin('#fdfaf3', '#b9b2a3'); g.fill();
+  g.beginPath(); g.arc(x, y, r * .81, 0, 6.3); g.fillStyle = lin('#f9f6ee', '#e6e0d2'); g.fill();
+  const k = r / 16; g.save(); g.translate(x + 1.1 * k, y); g.scale(k, k); g.beginPath(); g.moveTo(-3.4, -5.6); g.lineTo(5.4, 0); g.lineTo(-3.4, 5.6); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 1.9; g.strokeStyle = g.fillStyle = 'rgba(38,39,44,.86)'; g.stroke(); g.fill(); g.restore(); /* a rounded sign of going, solid, as the reset arrow's head is */
+  g.globalAlpha = A * .5; g.fillStyle = PAL.ink; g.font = '500 13px ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '0px'; g.textAlign = 'center'; g.fillText('start', x, b.y + b.r + 28);
+  g.restore();
+}
+function goStart() { if (started) return; started = true; startAt = performance.now(); startDown = null; last = performance.now(); cv.className = ''; track('start'); try { dispatchEvent(new Event('drawalong:start')); } catch (_) {} } /* a press, so sound may begin from here */
+/* how far the paper has come since start, top middle, in metres and then kilometres: a house here is drawn about 25 px long and taken as 10 m, so 2.5 px are a metre. Put on after the film has taken its frame, so it is never in a film */
+const PXM = 2.5;
+function distText() { const m = Math.max(0, scroll) / PXM; return m < 1000 ? `${Math.floor(m / 10) * 10} m` : `${(Math.floor(m / 100) / 10).toFixed(1)} km`; }
+function drawDist() {
+  if (!started) return; const g = cx, a = clamp((performance.now() - startAt) / 600, 0, 1), txt = distText(), top = (document.getElementById('sat').offsetHeight || 0) + 22;
+  g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalAlpha = .46 * a; g.fillStyle = PAL.ink; g.font = '500 12px ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  let dw = 0; for (let d = 0; d < 10; d++) dw = Math.max(dw, g.measureText(String(d)).width); const tr = .3; /* figures on even steps, so the number does not shiver as it counts; a little air between them at this size */
+  const ws = [...txt].map(c => (/\d/.test(c) ? dw : g.measureText(c).width) + tr); let x = PX + W / 2 - (ws.reduce((p, q) => p + q, 0) - tr) / 2;
+  g.shadowColor = 'rgba(246,242,232,.9)'; g.shadowBlur = 3 * DPR; /* a paper halo, so the number holds over trees and water */
+  [...txt].forEach((c, i) => { const cw = g.measureText(c).width; g.fillText(c, /\d/.test(c) ? x + (dw - cw) / 2 : x, top); x += ws[i]; });
+  g.restore();
+}
 function drawPots() {
-  const g = cx, cur = sel ? sel.pot : -1, mine = inHand(); g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const g = cx, cur = sel ? sel.pot : -1, mine = inHand(); g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalAlpha = started ? .4 + .6 * clamp((performance.now() - startAt) / 300, 0, 1) : .4; /* quiet until the start is pressed, as they do not answer before it */
   for (const p of pots) {
     const on = p.i === cur, bump = p.i === potBump ? Math.max(0, 1 - (T - potT) / .28) : 0, r = p.r * ((on ? 1.13 : 1) + .12 * Math.sin(bump * Math.PI)), x = p.x, y = p.y - (on ? 3 : 0);
     const lin = (a, b) => { const q = g.createLinearGradient(x - r * .7, y - r * .7, x + r * .7, y + r * .7); q.addColorStop(0, a); q.addColorStop(1, b); return q; };
@@ -1148,6 +1184,7 @@ function filmReady() {
   const v = f.ext !== 'png', el = v ? pv : pi; try { f.canShare = !!(navigator.canShare && navigator.canShare({ files: [filmFile()] })); } catch (_) { f.canShare = false; }
   f.url = URL.createObjectURL(f.blob); pv.style.aspectRatio = pi.style.aspectRatio = `${REC.w}/${REC.h}`; el.src = f.url; if (v) { const q = pv.play(); if (q && q.catch) q.catch(() => {}); }
   filmEl.className = (v ? 'vid ' : 'pic ') + (f.canShare ? 'share' : 'save'); filmEl.hidden = false;
+  track('film_open', { kind: v ? 'video' : 'picture', seconds: Math.round((f.dur || 0) * (f.speed || 1)), speed: f.speed || 1, drew: f.drew });
 }
 function endFilm() {
   const f = film; if (!f) return; film = null; filmEl.hidden = true; pv.pause(); pv.removeAttribute('src'); pv.load(); pi.removeAttribute('src'); if (f.url) URL.revokeObjectURL(f.url);
@@ -1159,8 +1196,8 @@ fS.addEventListener('click', () => {
   const f = film; if (!f || !f.blob) return; const file = filmFile();
   const w = f.words; try { if (navigator.clipboard) navigator.clipboard.writeText(w.ig).then(() => { fN.textContent = 'caption copied, paste it in instagram'; fN.className = 'on'; }, () => {}); } catch (_) {} /* in the same tap as the share, while the page may still write */
   const save = () => { const a = document.createElement('a'), u = URL.createObjectURL(file); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
-  if (f.canShare) navigator.share({ files: [file], text: w.x }).catch(e => { if (!e || e.name !== 'AbortError') save(); }); /* the phone's own share sheet, where the page is allowed it; refused (not just closed), the file is saved instead */
-  else save();
+  if (f.canShare) navigator.share({ files: [file], text: w.x }).then(() => track('share_done', { target: 'share_sheet' }), e => { if (!e || e.name !== 'AbortError') { save(); track('share_done', { target: 'download' }); } }); /* the phone's own share sheet, where the page is allowed it; refused (not just closed), the file is saved instead. Which app it went to the page is not told */
+  else { save(); track('share_done', { target: 'download' }); }
 });
 
 function userStyle(t) {
@@ -1173,7 +1210,7 @@ function userStyle(t) {
 function nearestTool(x, y) { let b = null, bd = Infinity; for (const t of tools) { const d = Math.hypot(t.x + PX - x, t.y + scroll - y); if (d < bd) { bd = d; b = t; } } return b; }
 /* a press on the sheet: the chosen tool leaves what it was doing and flies to the finger; the path is kept from where the finger went down */
 function begin(pid, x, y, t) {
-  sel = t; dropJob(t, true); t.wait = 0; used = true;
+  if (sel !== t) track('tool_choose', { tool: t.type, by: 'stroke' }); sel = t; dropJob(t, true); t.wait = 0; used = true;
   const p = [clamp(x - PX, -3, W + 3), y - scroll];
   held = { tool: t, pid, px: x, py: y, path: [p], plen: 0, i: 1, st: null, fly: 0, fx: t.x, fy: t.y, fl: t.lift, dur: clamp(Math.hypot(p[0] - t.x, p[1] - t.y) / 4200, .11, .19), up: false };
   t.mode = 'held'; t.col = POTS[t.pot].col; cv.className = 'held';
@@ -1201,7 +1238,7 @@ function heldStep(dt) {
   if (h.up && h.i >= h.path.length) {
     held = null; cv.className = ''; t.mode = 'idle'; t.idleT = 0; t.lift = .4; t.userT = T; if (st.buf) commit(st);
     const buf = DEF[st.style].buf, S4 = st.len > 3 ? resample(st.pts, 4) : [st.pts[0]], r = Math.max(4, buf ? st.w * .5 : 2.5);
-    pend.push({ st, kind: st.ukind, S: S4, r, w: buf === 'flat' ? st.w * .5 : buf ? st.w * .45 : 2, T, bb: bbOf(S4) });
+    pend.push({ st, kind: st.ukind, S: S4, r, w: buf === 'flat' ? st.w * .5 : buf ? st.w * .45 : 2, T, bb: bbOf(S4), tool: t.type, plen: st.len });
   }
 }
 /* marks wait a moment before they are answered, so that going over a place again is read as one thing */
@@ -1221,15 +1258,17 @@ function share(A, strokes, ra) {
   for (const p of A) { let hit = false; for (const s of strokes) { if (p[0] < s.bb[0] - s.r - ra || p[0] > s.bb[2] + s.r + ra || p[1] < s.bb[1] - s.r - ra || p[1] > s.bb[3] + s.r + ra) continue; const rr = (s.r + ra * .5 + 3) ** 2; for (const q of s.S) if ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 < rr) { hit = true; break; } if (hit) break; } if (hit) n++; }
   return n / A.length;
 }
+const READ = { dot: 'touch', line: 'line', patch: 'place' };
+function told(grp, cls) { for (const q of grp) track('stroke_end', { tool: q.tool, kind: READ[cls] || 'touch', length_px: Math.round(q.plen || 0), paint: q.kind }); } /* each stroke once, as what it was read as */
 function place(grp) {
   let strokes = grp; const kind = grp[0].kind, S0 = grp.flatMap(q => q.S), r0 = Math.max(...grp.map(q => q.r)), bb0 = bbOf(S0);
   for (let n = shapes.length - 1; n >= 0; n--) {
     const sh = shapes[n]; if (sh.kind !== kind || !bbTouch(sh.bb, bb0, r0 + 4)) continue;
     const s = share(S0, sh.strokes, r0), back = s > .25 ? 0 : share(sh.strokes.flatMap(q => q.S), grp, sh.r);
-    if (s > .7) return; /* gone over again: more paint, nothing new to say */
+    if (s > .7) { told(grp, sh.cls); return; } /* gone over again: more paint, nothing new to say */
     if (s > .25 || back > .5) { for (const f of sh.feats) f.dead = true; zones = zones.filter(z => !sh.zs.includes(z)); strokes = sh.strokes.concat(strokes); shapes.splice(n, 1); }
   }
-  build(kind, strokes);
+  told(grp, build(kind, strokes));
 }
 /* the line a hand meant: the path with every return over its own ground left out, the parts that are left joined end to end */
 function spines(list, rr) {
@@ -1413,7 +1452,7 @@ function build(kind, strokes) {
   } else { const B = bag(); dotRecipe(kind, B, c, r, R, id, col); add('dot:' + kind, B); zone([c, [c[0] + .5, c[1]]], r + 5); }
   shapes.push(sh);
   for (const t of tools) if (t !== held?.tool) { t.rush = .5; t.wait = 0; }
-  rushT = 6;
+  rushT = 6; return sh.cls;
 }
 /* a line that runs off toward the top carries on into the land that is not drawn yet, and that land is planned around it */
 function carry(P, kind, w, R, id, col) {
@@ -1710,11 +1749,13 @@ if (Q.has('t')) { const n = Math.round(+Q.get('t') * 30); for (let i = 0; i < n;
 let lastW = innerWidth;
 addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) > 40) { lastW = innerWidth; reset(); } else { H = innerHeight; cv.width = Math.round(SW * DPR); cv.height = Math.round(H * DPR); layPots(); } }); /* a bar of the browser coming or going is not to cost the film: the film keeps the shape it began with */
 /* a press on a pot loads the chosen tool; a tap on a tool chooses it (it goes on working); a press anywhere else draws */
+const onStart = (x, y, m) => { const b = startBtn(); return Math.hypot(x - b.x, y - b.y) < b.r + m; };
 cv.addEventListener('pointerdown', e => {
+  if (!started) { e.preventDefault(); if (onStart(e.clientX, e.clientY, 14)) { startDown = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (_) {} } else startNudge = performance.now(); return; } /* before start only the button answers; a press anywhere else nods it */
   for (let k = 0; held && held.up && k < 400; k++) heldStep(.05); /* a quick second touch: the mark before it is finished at once, not waited for */
   if (held || gest) return; const x = e.clientX, y = e.clientY, touch = e.pointerType !== 'mouse', pot = hitPot(x, y);
   e.preventDefault();
-  if (pot) { if (pot.id) { btnId = pot.id; btnT = pot.id === 'reset' ? 0 : T; used = true; if (pot.id === 'reset') reseed(); else startFilm(); } else pickPot(pot); return; }
+  if (pot) { if (pot.id) { btnId = pot.id; btnT = pot.id === 'reset' ? 0 : T; used = true; if (pot.id === 'reset') { track('reset'); reseed(); } else { track('share_open', { ready: filmCan() }); startFilm(); } } else pickPot(pot); return; }
   const wide = hitTool(x, y, touch ? 40 : 24);
   if (!wide && (x < PX - 2 || x > PX + W + 2)) return;
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
@@ -1722,23 +1763,27 @@ cv.addEventListener('pointerdown', e => {
   else begin(e.pointerId, x, y, sel || nearestTool(x, y));
 });
 cv.addEventListener('pointermove', e => {
+  if (!started) { if (e.pointerType === 'mouse') cv.className = onStart(e.clientX, e.clientY, 4) ? 'over' : ''; return; }
   if (gest && e.pointerId === gest.pid && Math.hypot(e.clientX - gest.x, e.clientY - gest.y) > 8) { const g = gest; gest = null; begin(g.pid, g.x, g.y, sel || g.tight || g.wide); } /* a stroke that starts beside some other tool still belongs to the chosen one */
   if (held && e.pointerId === held.pid && !held.up) { const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const c of ev.length ? ev : [e]) addPt(held, c.clientX, c.clientY); held.px = e.clientX; held.py = e.clientY; }
   else if (e.pointerType === 'mouse' && !held) cv.className = hitPot(e.clientX, e.clientY) || hitTool(e.clientX, e.clientY, 24) ? 'over' : e.clientX >= PX && e.clientX <= PX + W ? 'sheet' : '';
 });
 for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, e => {
+  if (!started) { if (startDown === e.pointerId) { startDown = null; if (ev === 'pointerup' && onStart(e.clientX, e.clientY, 26)) goStart(); } return; } /* it starts on the lift, which a browser counts as a real press */
   if (gest && e.pointerId === gest.pid) { const g = gest; gest = null; used = true;
     /* a tap right on a tool chooses it, and so does a tap near one. But in the middle of tapping or drawing (a mark made under a second ago) a tap that only comes near a tool, or lands on the chosen one still lying at the hand, is a touch on the paper */
     const flow = sel && T - (sel.userT || -9) < .8;
+    const was = sel;
     if (g.tight && g.tight !== sel) sel = g.tight;
     else if (!flow) sel = g.tight || g.wide;
+    if (sel && sel !== was) track('tool_choose', { tool: sel.type, by: 'tap' });
     else if (g.x >= PX - 2 && g.x <= PX + W + 2) { begin(g.pid, g.x, g.y, sel); held.up = true; } }
   if (held && e.pointerId === held.pid) held.up = true;
 });
 cv.addEventListener('lostpointercapture', e => { if (gest && e.pointerId === gest.pid) gest = null; if (held && e.pointerId === held.pid) held.up = true; });
-addEventListener('keydown', e => { if (e.key === 'l') LOOK = 'abcd'['abcd'.indexOf(LOOK) + 1] || 'a'; });
+addEventListener('keydown', e => { if (!started && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); goStart(); return; } if (e.key === 'l') LOOK = 'abcd'['abcd'.indexOf(LOOK) + 1] || 'a'; });
 window.__dbg = { get creatures() { return creatures; }, life: { mk, pose, drawItems, drawLife, lifeStep, spawn, lifeFeat, mkPath, SHAPE, KP, riverX, waterAt, lakeAt, lakeR }, lakes: n => { const o = []; for (let k = 1; k <= n; k++) for (let m = 0; m < 2; m++) { const L = lakeOf(k, m); o.push(L ? [k, m, Math.round(L.x), Math.round(L.y), Math.round(L.r)] : null); } return o; }, set look(v) { LOOK = v; }, get PX() { return PX; }, get H() { return H; }, get W() { return W; }, step, render, get tools() { return tools; }, get features() { return features; }, get zones() { return zones; }, get scroll() { return scroll; }, get vel() { return vel; },
-  grabAt: (x, y) => { const t = hitTool(x, y); return t && t.type; }, get sel() { return sel; }, reseed, startFilm, endFilm, get film() { return film; }, get rec() { return REC; }, recDur, filmCan, recPick, recTier, mux, recFrame, get perf() { return PERF; }, filmWords, get btns() { return btns; }, get seed() { return SEED; }, choose(type, pot) { sel = tools.find(t => t.type === type) || null; if (sel && pot !== undefined) sel.pot = pot; return !!sel; }, get pots() { return pots; }, get shapes() { return shapes; }, get pend() { return pend; }, get held() { return held; },
+  start: goStart, get started() { return started; }, distText, grabAt: (x, y) => { const t = hitTool(x, y); return t && t.type; }, get sel() { return sel; }, reseed, startFilm, endFilm, get film() { return film; }, get rec() { return REC; }, recDur, filmCan, recPick, recTier, mux, recFrame, get perf() { return PERF; }, filmWords, get btns() { return btns; }, get seed() { return SEED; }, choose(type, pot) { sel = tools.find(t => t.type === type) || null; if (sel && pot !== undefined) sel.pot = pot; return !!sel; }, get pots() { return pots; }, get shapes() { return shapes; }, get pend() { return pend; }, get held() { return held; },
   stats() { const live = features.filter(f => !f.dead), open = live.filter(f => !f.done);
     return { t: +T.toFixed(1), vel: +vel.toFixed(1), busy: tools.filter(t => t.mode !== 'idle').length + '/' + tools.length, modes: tools.map(t => t.type + ':' + t.mode).join(' '), feats: live.length, open: open.length,
       queue: (() => { const q = {}; for (const f of open) for (const st of f.stages) if (!st.done && (f.user || (f.bb[1] + f.bb[3]) / 2 + scroll >= st.band * H)) q[st.tool] = (q[st.tool] || 0) + Math.round(st.strokes.reduce((a, b) => a + b.len + 40, 0)); return q; })(),
@@ -1750,5 +1795,5 @@ function perfNote(gap, a, b, c) { const P = PERF, k = .05; P.n++; P.gap += (gap 
 function drawStats() { const g = cx, R = REC, P = PERF; g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.font = '500 11px ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif'; g.textAlign = 'left';
   const L = [`${(1000 / P.gap).toFixed(0)} frames a second, ${(100 * P.slow / Math.max(1, P.n)).toFixed(0)}% slow`, `step ${P.step.toFixed(1)}  draw ${P.draw.toFixed(1)}  film ${P.cap.toFixed(1)} ms`, `film: ${R && R.ok ? (R.mode === 'wc' ? 'coders ' + R.tiers.filter(t => t.ok).map(t => t.div).join(' ') + (R.shed ? ', shed ' + R.shed : '') : 'recorders ' + R.mrs.length) : 'off'}`, `${W}x${H} @${DPR}  ${creatures.length} alive`];
   g.fillStyle = 'rgba(246,242,232,.86)'; g.fillRect(PX + 6, 6, 200, 12 + 14 * L.length); g.fillStyle = PAL.ink; L.forEach((t, i) => g.fillText(t, PX + 12, 22 + 14 * i)); g.restore(); }
-if (!Q.has('still')) (function f(now) { const gap = now - last, dt = Math.min(.05, gap / 1000); last = now; if (!film) { const t0 = performance.now(); step(dt); const t1 = performance.now(); render(); const t2 = performance.now(); recFrame(dt); recGovern(gap); perfNote(gap, t1 - t0, t2 - t1, performance.now() - t2); drawHint(); drawTimer(); if (Q.has('stats')) drawStats(); } requestAnimationFrame(f); })(last); else { render(); drawHint(); }
+if (!Q.has('still')) (function f(now) { const gap = now - last, dt = Math.min(.05, gap / 1000); last = now; if (!film) { if (!started) { render(); drawStart(); } else { const t0 = performance.now(); step(dt); const t1 = performance.now(); render(); const t2 = performance.now(); recFrame(dt); recGovern(gap); perfNote(gap, t1 - t0, t2 - t1, performance.now() - t2); drawHint(); drawTimer(); drawDist(); drawStart(); if (Q.has('stats')) drawStats(); } } requestAnimationFrame(f); })(last); else { render(); drawHint(); } /* before start the sheet waits: nothing is stepped, filmed or timed */
 </script></body></html>

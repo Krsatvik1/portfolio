@@ -93,7 +93,7 @@ def card(it):
   <button class="media" type="button" style="aspect-ratio:{it["ar"]}" aria-label="{esc(it["cap"].split(chr(10))[0])}">
     <video muted loop playsinline preload="none" data-src="{M}{m0}.mp4" data-poster="{M}{m0}.webp"></video>
   </button>
-  <div class="cap"><time>{it["date"]}</time><p>{esc(it["cap"])}</p></div>
+  <div class="cap"><time><b>{it["date"].split()[0]}</b> {it["date"].split()[1]}</time><p>{esc(it["cap"])}</p></div>
   <nav class="links">{link_cells(it["links"])}</nav>
 </article>'''
 
@@ -160,7 +160,7 @@ svg{{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-
 .ground i{{border-left:1px solid var(--line)}}.ground i:last-child{{border-right:1px solid var(--line)}}
 .top{{display:flex;justify-content:space-between;align-items:stretch}}
 .tab{{display:inline-flex;align-items:center;justify-content:center;background:var(--ink);color:#fff;font-family:"ringold-sans",sans-serif;font-size:9vw;line-height:1;height:15vw;padding:1.6vw 6vw 0}}
-main{{padding:16vw var(--pad) 12vw;display:grid;grid-template-columns:1fr;row-gap:12vw;max-width:var(--max,none);margin:0 auto}}
+main{{padding:0 var(--pad) 12vw;display:grid;grid-template-columns:1fr;row-gap:6vw;max-width:var(--max,none);margin:0 auto}}
 .card{{display:flex;flex-direction:column;min-width:0}}
 .tags{{display:flex;justify-content:flex-end;height:var(--tag)}}
 .tg{{width:var(--tag);height:var(--tag);border:1px solid var(--ink);border-bottom:0;margin-left:-1px;display:grid;place-items:center;background:#fff;position:relative}}
@@ -173,6 +173,7 @@ main{{padding:16vw var(--pad) 12vw;display:grid;grid-template-columns:1fr;row-ga
 .media video{{display:block;width:100%;height:100%;object-fit:cover;background:#f5f5f4}}
 .cap{{flex:1;border:1px solid var(--ink);border-top:0;padding:16px 16px 18px;background:rgba(255,255,255,.85)}}
 .cap time{{display:block;font-size:12px;line-height:16px;color:var(--mute);margin-bottom:10px;letter-spacing:.01em}}
+.cap time b{{font:400 28px/1 "ringold-sans",sans-serif;color:var(--ink);margin-right:5px;letter-spacing:0;font-variant-numeric:tabular-nums}}
 .cap p{{margin:0;font-size:19px;line-height:1.22;font-weight:500;letter-spacing:-.012em;white-space:pre-line;text-wrap:pretty}}
 .links{{display:flex}}
 .ln{{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;height:48px;padding:0 12px 0 16px;border:1px solid var(--ink);border-top:0;margin-left:-1px;background:#fff;font-size:15px;letter-spacing:-.005em;white-space:nowrap;transition:background .2s,color .2s}}
@@ -182,8 +183,9 @@ main{{padding:16vw var(--pad) 12vw;display:grid;grid-template-columns:1fr;row-ga
 @media (hover:hover){{.ln:hover{{background:var(--ink);color:#fff}}.ln.on:hover{{background:#fff;color:var(--ink)}}.ln:hover svg{{transform:translate(2px,-2px)}}
   .card .media video{{transition:transform .5s cubic-bezier(.2,.7,.2,1)}}.card .media:hover video{{transform:scale(1.03)}}}}
 /* portfolio: the live home in a hairline laptop, the page scrolling by itself */
-.fm{{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;background:#fff}}
-.lap{{width:82%}}
+.fm{{aspect-ratio:5/4;display:flex;align-items:center;justify-content:center;background:#fff}}
+.lap{{width:94%}}
+@media (min-width:700px){{.fm{{aspect-ratio:1/1}}.lap{{width:82%}}}}
 .scr{{border:1px solid var(--ink);border-bottom:0;border-radius:12px 12px 0 0;padding:3.2% 3.2% 3.6%;background:#fff}}
 .win{{aspect-ratio:16/10;overflow:hidden;border:1px solid var(--ink);position:relative}}
 .win img{{display:block;width:100%;height:auto;animation:pan 46s cubic-bezier(.45,0,.55,1) 1s infinite alternate}}
@@ -206,7 +208,7 @@ main{{padding:16vw var(--pad) 12vw;display:grid;grid-template-columns:1fr;row-ga
 .sq svg{{width:22px;height:22px}}
 .sq:disabled{{color:var(--line);cursor:default}}
 .vbtn{{display:flex}}
-.vm{{min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 0;position:relative;touch-action:pan-y}}
+.vm{{min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:12px 0;position:relative;touch-action:pan-y}}
 .vf{{position:relative;max-width:100%;max-height:100%;border:1px solid var(--ink);background:#f5f5f4}}
 .vf video{{display:block;width:100%;height:100%;object-fit:contain}}
 .dots{{position:absolute;left:0;right:0;bottom:-1px;display:flex;justify-content:center;gap:0}}
@@ -238,11 +240,15 @@ body.lock{{overflow:hidden}}
   .end .blk{{align-items:flex-end}}
   #v{{grid-template-columns:1fr 380px;grid-template-rows:56px 1fr;column-gap:0}}
   .vt{{grid-column:1/3}}
-  .vm{{padding:16px 40px 40px 0}}
+  .vm{{padding:16px 40px 40px 0;justify-content:center}}
   .vb{{align-self:end;margin:0 0 40px;max-width:none}}
 }}
 @media (prefers-reduced-motion:reduce){{.win img{{animation:none}}}}
 </style>
+<!-- analytics: GA4 G-DDSE78JR6C (Portfolio account, krsatvik@gmail) and Clarity zs3be4toii; added at publish, not in the working file -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-DDSE78JR6C"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());gtag('config','G-DDSE78JR6C');
+(function(c,l,a,r,i,t,y){{c[a]=c[a]||function(){{(c[a].q=c[a].q||[]).push(arguments)}};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);}})(window,document,"clarity","script","zs3be4toii");</script>
 </head>
 <body>
 <div class="ground" aria-hidden="true"><i></i><i></i><i></i></div>
