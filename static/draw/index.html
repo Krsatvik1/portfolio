@@ -1022,7 +1022,8 @@ const recSize = () => [720, Math.round(Math.min(16 / 9, H * .86 / W) * 720 / 2) 
 function recInit() {
   if (REC) { recClear(); for (const t of REC.tiers) tierEnd(t); if (REC.stream) for (const t of REC.stream.getTracks()) t.stop(); }
   const [w, h] = recSize(); rec.width = w; rec.height = h; /* the lower part of the screen, 9 by 16 on a phone: the strip at the top where the paper is still bare is left out */
-  const R = REC = { w, h, mode: '', ok: false, tiers: [], clock: 0, last: -1, mrs: [], mime: null, stream: null };
+  const R = REC = { w, h, mode: '', ok: false, tiers: [], clock: 0, last: -1, mrs: [], mime: null, stream: null, pre: 16.7, gov: 0, gt: 0, gs: 0, gn: 0, shed: 0 };
+  if (Q.get('film') === 'off') return; /* no film at all, to see what the film costs */
   if (!window.VideoEncoder || !window.VideoFrame || Q.get('film') === 'mr') { recPlain(R); return; }
   (async () => {
     for (const codec of ['avc1.42E028', 'avc1.4D0028', 'avc1.640028']) { /* the plainest kind first: every frame in the order it was drawn */
@@ -1056,26 +1057,37 @@ function recFrame(dt) {
     return; }
   let base = null;
   for (const t of R.tiers) { const per = t.div / FILM_FPS; /* each coder at its own pace, on its own clock: the play's clock divided by its speed */
-    if (!t.ok || R.clock - t.last < per - .004 || t.enc.encodeQueueSize > 2) continue; /* a frame the coder has no room for is let go */
+    if (!t.ok || R.clock - t.last < per - .004 || t.enc.encodeQueueSize > 1) continue; /* a frame the coder has no room for is let go, so work never piles up behind it */
     t.last = t.last < 0 || R.clock - t.last > per * 1.5 ? R.clock : t.last + per;
     let vf = null;
     try { if (!base) { recDraw(); base = new VideoFrame(rec, { timestamp: 0 }); } vf = new VideoFrame(base, { timestamp: Math.round(R.clock / t.div * 1e6) }); t.enc.encode(vf, { keyFrame: t.n % FILM_FPS === 0 }); t.n++; } catch (_) { tierEnd(t); if (!R.tiers.some(q => q.ok)) recPlain(R); }
     if (vf) vf.close(); }
   if (base) base.close();
 }
+/* the film is not to slow the play. The pace of the frames is noted while nothing is being filmed (before the first screen has gone by); if it drops once filming begins, the busiest coder is closed, and the next if that was not enough, three at most. The film is then made from a coder that took frames less often: the same length and speed, fewer frames a second. After a quarter of a minute without trouble the watch ends */
+function recGovern(gap) {
+  const R = REC; if (!R || R.mode !== 'wc' || !R.ok || R.gov < 0 || gap > 250) return; /* a tab that was away is not the film's doing */
+  if (!filmGate()) { R.pre += (gap - R.pre) / 200; return; }
+  R.gt += gap; if (R.gt < 700) return; R.gs += gap; R.gn++; if (R.gs < 3000) return;
+  const avg = R.gs / R.gn, live = R.tiers.filter(t => t.ok); R.gt = R.gs = R.gn = 0;
+  if (avg > R.pre * 1.2 + 1.5) { if (R.shed < 3 && live.length > 1) { tierEnd(live[0]); R.shed++; R.gov = 0; } else R.gov = -1; return; } /* three closed and still slow: it is not the film */
+  if (++R.gov >= 4) R.gov = -1;
+}
 /* which coder's film it is to be: the slowest-running one that still holds the play from its start; and where in it the film begins (its start, but for the fastest of all once that has run past the longest film) */
 const tierEndT = t => { const g = t.gops[t.gops.length - 1]; return g.s[g.s.length - 1].t; };
 function recTier() { const L = REC.tiers.filter(t => t.ok && t.desc && t.gops.length && t.gops[0].s.length); for (let i = 0; i < L.length; i++) if (i === L.length - 1 || tierEndT(L[i]) - L[i].gops[0].t <= FILM_MAX * 1e6) return L[i]; return null; }
 function recFrom(t) { const L = t.gops, end = tierEndT(t); let i = 0; while (i < L.length - 1 && end - L[i].t > FILM_MAX * 1e6) i++; return i; }
 function recPick(t) { return t.gops.slice(recFrom(t)).flatMap(q => q.s); }
-const recDur = () => { const R = REC; if (!R || !R.ok) return 0; if (R.mode === 'mr') return R.mrs.length ? R.clock - R.mrs[0].t0 : 0; const t = recTier(); return t ? (tierEndT(t) - t.gops[recFrom(t)].t) / 1e6 : 0; };
+/* how fast the film runs: as played up to the longest film, then twice, four times and so on, whichever first fits. A coder slower-running than that (one left after others were closed early) has its frames spread out to it */
+function recSpeed(t) { const T = (tierEndT(t) - t.gops[recFrom(t)].t) / 1e6 * t.div; let s = 1; while (T / s > FILM_MAX && s < t.div) s *= 2; return s; }
+const recDur = () => { const R = REC; if (!R || !R.ok) return 0; if (R.mode === 'mr') return R.mrs.length ? R.clock - R.mrs[0].t0 : 0; const t = recTier(); return t ? (tierEndT(t) - t.gops[recFrom(t)].t) / 1e6 * t.div / recSpeed(t) : 0; };
 const filmCan = () => filmGate() && (!(REC && REC.ok) || recDur() >= FILM_MIN);
 /* the kept frames written out as a plain mp4: the index first, then the frames, so it opens anywhere and at once */
-function mux(R, T, S) {
+function mux(R, T, S, slow = 1) {
   const u32 = n => [n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255], u16 = n => [n >> 8 & 255, n & 255], str = t => [...t].map(c => c.charCodeAt(0)), Z = n => new Array(n).fill(0);
   const box = (type, ...parts) => { let n = 8; for (const q of parts) n += q.length; const o = new Uint8Array(n); o.set(u32(n)); o.set(str(type), 4); let k = 8; for (const q of parts) { o.set(q, k); k += q.length; } return o; };
   const full = (type, flags, ...parts) => box(type, u32(flags), ...parts);
-  const TS = 90000, t = S.map(q => Math.round((q.t - S[0].t) * .09)), dl = t.map((v, i) => i < t.length - 1 ? Math.max(1, t[i + 1] - v) : 0); dl[dl.length - 1] = dl.length > 1 ? dl[dl.length - 2] : 3000;
+  const TS = 90000, t = S.map(q => Math.round((q.t - S[0].t) * .09 * slow)), dl = t.map((v, i) => i < t.length - 1 ? Math.max(1, t[i + 1] - v) : 0); dl[dl.length - 1] = dl.length > 1 ? dl[dl.length - 2] : 3000;
   const dur = dl.reduce((a, b) => a + b, 0), runs = []; for (const d of dl) { const l = runs[runs.length - 1]; if (l && l[1] === d) l[0]++; else runs.push([1, d]); }
   const keys = []; S.forEach((q, i) => { if (q.key) keys.push(i + 1); }); let size = 0; for (const q of S) size += q.d.length;
   const MAT = [0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000].flatMap(u32), cs = T.cs, CP = { bt709: 1, smpte170m: 6, bt470bg: 5 }, CT = { bt709: 1, smpte170m: 6, 'iec61966-2-1': 13 }, CM = { bt709: 1, smpte170m: 6, bt470bg: 5, rgb: 0 };
@@ -1102,7 +1114,7 @@ function startFilm() {
   const pic = () => { if (film !== f) return; f.ext = 'png'; render(); recDraw(); rec.toBlob(b => { if (film !== f) return; if (!b) { endFilm(); return; } f.blob = b; filmReady(); }, 'image/png'); }; /* no video to be had: the sheet as it is now, as a picture */
   if (R.ok && R.mode === 'mr') { const m = R.mrs.shift(), mr = m.mr; f.ext = R.mime.startsWith('video/mp4') ? 'mp4' : 'webm'; /* the older of the two is the film; the other is let go, and both begin again when the sheet does */
     mr.onstop = () => { if (film !== f) return; f.blob = new Blob(m.chunks, { type: R.mime.split(';')[0] }); if (f.blob.size) filmReady(); else pic(); }; try { mr.stop(); } catch (_) { pic(); } recClear(); }
-  else if (R.ok) { const t = recTier(); if (!t) pic(); else { t.hold = true; f.speed = t.div; t.enc.flush().then(() => { if (film !== f) return; f.blob = mux(R, t, recPick(t)); filmReady(); }).catch(pic); } } /* held: it is not to be closed for running long while its film is being written */
+  else if (R.ok) { const t = recTier(); if (!t) pic(); else { t.hold = true; t.enc.flush().then(() => { if (film !== f) return; f.speed = recSpeed(t); f.blob = mux(R, t, recPick(t), t.div / f.speed); filmReady(); }).catch(pic); } } /* held: it is not to be closed for running long while its film is being written */
   else pic();
 }
 function filmFile() { const f = film; return new File([f.blob], `draw-along-${f.seed}.${f.ext}`, { type: f.blob.type }); }
@@ -1699,11 +1711,17 @@ for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, e => {
 cv.addEventListener('lostpointercapture', e => { if (gest && e.pointerId === gest.pid) gest = null; if (held && e.pointerId === held.pid) held.up = true; });
 addEventListener('keydown', e => { if (e.key === 'l') LOOK = 'abcd'['abcd'.indexOf(LOOK) + 1] || 'a'; });
 window.__dbg = { get creatures() { return creatures; }, life: { mk, pose, drawItems, drawLife, lifeStep, spawn, lifeFeat, mkPath, SHAPE, KP, riverX, waterAt, lakeAt, lakeR }, lakes: n => { const o = []; for (let k = 1; k <= n; k++) for (let m = 0; m < 2; m++) { const L = lakeOf(k, m); o.push(L ? [k, m, Math.round(L.x), Math.round(L.y), Math.round(L.r)] : null); } return o; }, set look(v) { LOOK = v; }, get PX() { return PX; }, get H() { return H; }, get W() { return W; }, step, render, get tools() { return tools; }, get features() { return features; }, get zones() { return zones; }, get scroll() { return scroll; }, get vel() { return vel; },
-  grabAt: (x, y) => { const t = hitTool(x, y); return t && t.type; }, get sel() { return sel; }, reseed, startFilm, endFilm, get film() { return film; }, get rec() { return REC; }, recDur, filmCan, recPick, recTier, mux, recFrame, get btns() { return btns; }, get seed() { return SEED; }, choose(type, pot) { sel = tools.find(t => t.type === type) || null; if (sel && pot !== undefined) sel.pot = pot; return !!sel; }, get pots() { return pots; }, get shapes() { return shapes; }, get pend() { return pend; }, get held() { return held; },
+  grabAt: (x, y) => { const t = hitTool(x, y); return t && t.type; }, get sel() { return sel; }, reseed, startFilm, endFilm, get film() { return film; }, get rec() { return REC; }, recDur, filmCan, recPick, recTier, mux, recFrame, get perf() { return PERF; }, get btns() { return btns; }, get seed() { return SEED; }, choose(type, pot) { sel = tools.find(t => t.type === type) || null; if (sel && pot !== undefined) sel.pot = pot; return !!sel; }, get pots() { return pots; }, get shapes() { return shapes; }, get pend() { return pend; }, get held() { return held; },
   stats() { const live = features.filter(f => !f.dead), open = live.filter(f => !f.done);
     return { t: +T.toFixed(1), vel: +vel.toFixed(1), busy: tools.filter(t => t.mode !== 'idle').length + '/' + tools.length, modes: tools.map(t => t.type + ':' + t.mode).join(' '), feats: live.length, open: open.length,
       queue: (() => { const q = {}; for (const f of open) for (const st of f.stages) if (!st.done && (f.user || (f.bb[1] + f.bb[3]) / 2 + scroll >= st.band * H)) q[st.tool] = (q[st.tool] || 0) + Math.round(st.strokes.reduce((a, b) => a + b.len + 40, 0)); return q; })(),
       lowest: Math.round(Math.max(0, ...open.map(f => ((f.bb[1] + f.bb[3]) / 2 + scroll) / H * 100))), wet: wet.size, pool: POOL.length }; } };
 last = performance.now();
-if (!Q.has('still')) (function f(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!film) { step(dt); render(); recFrame(dt); drawHint(); } requestAnimationFrame(f); })(last); else { render(); drawHint(); }
+/* how the page is keeping up, a frame at a time: the gap since the last frame, and what the stepping, the drawing and the film each took of it */
+const PERF = { n: 0, gap: 16.7, step: 0, draw: 0, cap: 0, slow: 0, log: [] };
+function perfNote(gap, a, b, c) { const P = PERF, k = .05; P.n++; P.gap += (gap - P.gap) * k; P.step += (a - P.step) * k; P.draw += (b - P.draw) * k; P.cap += (c - P.cap) * k; if (gap > 25) P.slow++; }
+function drawStats() { const g = cx, R = REC, P = PERF; g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.font = '500 11px ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif'; g.textAlign = 'left';
+  const L = [`${(1000 / P.gap).toFixed(0)} frames a second, ${(100 * P.slow / Math.max(1, P.n)).toFixed(0)}% slow`, `step ${P.step.toFixed(1)}  draw ${P.draw.toFixed(1)}  film ${P.cap.toFixed(1)} ms`, `film: ${R && R.ok ? (R.mode === 'wc' ? 'coders ' + R.tiers.filter(t => t.ok).map(t => t.div).join(' ') + (R.shed ? ', shed ' + R.shed : '') : 'recorders ' + R.mrs.length) : 'off'}`, `${W}x${H} @${DPR}  ${creatures.length} alive`];
+  g.fillStyle = 'rgba(246,242,232,.86)'; g.fillRect(PX + 6, 6, 200, 12 + 14 * L.length); g.fillStyle = PAL.ink; L.forEach((t, i) => g.fillText(t, PX + 12, 22 + 14 * i)); g.restore(); }
+if (!Q.has('still')) (function f(now) { const gap = now - last, dt = Math.min(.05, gap / 1000); last = now; if (!film) { const t0 = performance.now(); step(dt); const t1 = performance.now(); render(); const t2 = performance.now(); recFrame(dt); recGovern(gap); perfNote(gap, t1 - t0, t2 - t1, performance.now() - t2); drawHint(); if (Q.has('stats')) drawStats(); } requestAnimationFrame(f); })(last); else { render(); drawHint(); }
 </script></body></html>
