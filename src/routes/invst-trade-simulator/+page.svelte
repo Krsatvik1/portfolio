@@ -43,6 +43,9 @@
 
 <svelte:head>
   <title>KUMAR SATVIK | INVST: TRADE SIMULATOR</title>
+  <meta name="description" content="A user-friendly app that simulates the stock market, designed for young adults in India (18-25) with limited financial knowledge." />
+  <meta property="og:title" content="KUMAR SATVIK | INVST: TRADE SIMULATOR" />
+  <meta property="og:description" content="A user-friendly app that simulates the stock market, designed for young adults in India (18-25) with limited financial knowledge." />
 </svelte:head>
 <div class="col-span-2"></div>
 <div

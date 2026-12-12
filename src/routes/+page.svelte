@@ -1,4 +1,19 @@
 <script>
+  // Who the site is about, for search engines. sameAs: his public profiles (the footer's three plus Instagram and X).
+  const PERSON = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: "Kumar Satvik",
+    url: "https://krsatvik.xyz/",
+    image: "https://krsatvik.xyz/og.jpg",
+    sameAs: [
+      "https://www.instagram.com/kr.satvik/",
+      "https://x.com/krsatvik",
+      "https://www.behance.net/kumarsatvik",
+      "https://www.linkedin.com/in/kumar-satvik-8b35b8202/",
+      "https://github.com/Krsatvik1",
+    ],
+  };
   import WorkItem from "./WorkItem.svelte";
   import Title from "$lib/components/Title.svelte";
   import IconBox from "$lib/components/IconBox.svelte";
@@ -112,7 +127,7 @@
   <meta name="description" content="Kumar Satvik designs and builds websites and digital products." />
   <meta property="og:title" content="Kumar Satvik" />
   <meta property="og:description" content="Kumar Satvik designs and builds websites and digital products." />
-  <meta property="og:url" content="https://www.krsatvik.xyz/" />
+  {@html `<script type="application/ld+json">${JSON.stringify(PERSON)}</script>`}
 </svelte:head>
 
 <Title

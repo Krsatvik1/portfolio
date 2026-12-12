@@ -28,6 +28,9 @@
 
 <svelte:head>
   <title>KUMAR SATVIK | Digital Intake and Assessment Platform</title>
+  <meta name="description" content="A mental health clinic's intake process needed an overhaul. We mapped their workflow, identified key features, and designed a user-friendly platform." />
+  <meta property="og:title" content="KUMAR SATVIK | Digital Intake and Assessment Platform" />
+  <meta property="og:description" content="A mental health clinic's intake process needed an overhaul. We mapped their workflow, identified key features, and designed a user-friendly platform." />
 </svelte:head>
 <div class="col-span-2"></div>
 <div

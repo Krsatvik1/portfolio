@@ -25,6 +25,11 @@
   // Pages that stand on their own, without the site's header, grid and footer
   $: bare = $page.url.pathname.startsWith("/get-keep-working");
 
+  // One canonical address per page: the bare domain (www 308s to it), no trailing slash except the home.
+  // Error pages (unknown slugs 404) get none, so a junk URL never claims to be canonical.
+  const SITE = "https://krsatvik.xyz";
+  $: canonical = SITE + ($page.url.pathname.replace(/\/+$/, "") || "/");
+
   let NavHeaderAimation = () => {
     if (window.innerWidth >= 1024) {
       document.querySelector(".animation-1a").classList.add("lg:w-[5dvi]");
@@ -110,13 +115,17 @@
 <svelte:head>
   {#if !bare}
     <link rel="icon" href="/favicon.ico" />
+    {#if $page.status === 200}
+      <link rel="canonical" href={canonical} />
+      <meta property="og:url" content={canonical} />
+    {/if}
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://www.krsatvik.xyz/og.jpg" />
+    <meta property="og:image" content="https://krsatvik.xyz/og.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Kumar Satvik" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="https://www.krsatvik.xyz/og.jpg" />
+    <meta name="twitter:image" content="https://krsatvik.xyz/og.jpg" />
   {/if}
 </svelte:head>
 {#if bare}

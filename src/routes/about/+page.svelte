@@ -17,6 +17,9 @@
 </script>
 <svelte:head>
   <title>KUMAR SATVIK | About</title>
+  <meta name="description" content="I bridge the gap between design and technology, crafting solutions that empower users with the resources they already have." />
+  <meta property="og:title" content="KUMAR SATVIK | About" />
+  <meta property="og:description" content="I bridge the gap between design and technology, crafting solutions that empower users with the resources they already have." />
 </svelte:head>
 <div class="{borderAll} mt-[15dvi] lg:mt-[5dvi] col-span-4 lg:col-span-1 h-[75dvi] lg:h-[20dvi]">
     <div class="h-full w-full overflow-hidden">

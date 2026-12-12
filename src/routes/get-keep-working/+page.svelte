@@ -4,8 +4,8 @@
   // Media in static/keep-working, rendered from the widget's views (Tools/Film.swift, Tools/InstallFilm.swift).
   const DOWNLOAD = "https://github.com/Krsatvik1/keep-working/releases/latest/download/KeepWorking.dmg";
   const REPO = "https://github.com/Krsatvik1/keep-working";
-  const URL = "https://www.krsatvik.xyz/get-keep-working";
-  const OG = "https://www.krsatvik.xyz/keep-working/og.jpg";
+  const URL = "https://krsatvik.xyz/get-keep-working";
+  const OG = "https://krsatvik.xyz/keep-working/og.jpg";
   const LD = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
@@ -16,8 +16,8 @@
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     downloadUrl: "https://github.com/Krsatvik1/keep-working/releases/latest/download/KeepWorking.dmg",
     codeRepository: "https://github.com/Krsatvik1/keep-working",
-    image: "https://www.krsatvik.xyz/keep-working/og.jpg",
-    author: { "@type": "Person", name: "Kumar Satvik", url: "https://www.krsatvik.xyz" },
+    image: "https://krsatvik.xyz/keep-working/og.jpg",
+    author: { "@type": "Person", name: "Kumar Satvik", url: "https://krsatvik.xyz" },
   };
 
   const states = [

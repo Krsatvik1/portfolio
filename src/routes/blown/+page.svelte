@@ -61,7 +61,6 @@
     property="og:description"
     content="A website and a phone-first CMS for four premium salons in Bengaluru. Designed and built solo."
   />
-  <meta property="og:url" content="https://www.krsatvik.xyz/blown" />
 </svelte:head>
 
 <div class="col-span-4"></div>
