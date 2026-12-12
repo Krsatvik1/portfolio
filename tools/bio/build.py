@@ -245,7 +245,6 @@ body.lock{{overflow:hidden}}
 }}
 @media (prefers-reduced-motion:reduce){{.win img{{animation:none}}}}
 </style>
-<!-- analytics: GA4 G-DDSE78JR6C (Portfolio account, krsatvik@gmail) and Clarity zs3be4toii; added at publish, not in the working file -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-DDSE78JR6C"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());gtag('config','G-DDSE78JR6C');
 (function(c,l,a,r,i,t,y){{c[a]=c[a]||function(){{(c[a].q=c[a].q||[]).push(arguments)}};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);}})(window,document,"clarity","script","zs3be4toii");</script>
@@ -294,6 +293,21 @@ const seen = new IntersectionObserver(es => es.forEach(e => {{
 }}), {{threshold: .35}});
 vids.forEach(v => {{ near.observe(v); seen.observe(v); }});
 
+/* events for analytics: which posts are seen, opened, heard and followed out */
+const track = (n, p) => {{ try {{ window.gtag && gtag('event', n, p); window.clarity && clarity('event', n); }} catch (_) {{}} }};
+const seenOnce = new Set(), seenT = new Map();
+const watch = new IntersectionObserver(es => es.forEach(e => {{
+  const id = e.target.closest('.card').id;
+  if (e.isIntersecting) seenT.set(id, setTimeout(() => {{ if (!seenOnce.has(id)) {{ seenOnce.add(id); track('post_seen', {{item: id}}); }} }}, 1500));
+  else clearTimeout(seenT.get(id));
+}}), {{threshold: .5}});
+document.querySelectorAll('main .card .media').forEach(m => watch.observe(m));
+document.addEventListener('click', e => {{
+  const a = e.target.closest('a'); if (!a) return;
+  const card = a.closest('.card'), item = card ? card.id : (a.closest('#v') && cur >= 0 ? ORDER[cur] : 'page');
+  track('link_click', {{item, link: a.id === 'folio' ? 'portfolio' : (a.textContent || a.getAttribute('aria-label') || '').trim().slice(0, 40) || 'link', link_url: a.href}});
+}}, true);
+
 /* sound on a card: only films that carry his own sound have the speaker */
 document.querySelectorAll('main .snd').forEach(b => b.addEventListener('click', e => {{
   e.stopPropagation();
@@ -301,6 +315,7 @@ document.querySelectorAll('main .snd').forEach(b => b.addEventListener('click', 
   document.querySelectorAll('main .snd').forEach(o => {{ if (o !== b) {{ o.setAttribute('aria-pressed', 'false'); o.closest('.card').querySelector('video').muted = true; }} }});
   if (!v.src) v.src = v.dataset.src;
   v.muted = !on; b.setAttribute('aria-pressed', on);
+  if (on) track('sound_on', {{item: b.closest('.card').id, where: 'card'}});
   if (on) v.play().catch(() => {{}});
 }}));
 
@@ -328,13 +343,14 @@ function setSlide(i) {{
   $('vs').hidden = d.media.length < 2; $('si').textContent = (slide + 1) + ' / ' + d.media.length;
 }}
 function syncSnd() {{ const b = V.querySelector('.snd'); if (b) b.setAttribute('aria-pressed', !vv.muted); }}
-function show(i, push) {{
+function show(i, push, by) {{
+  if (by) track('post_open', {{item: ORDER[i], by}});
   cur = i; const id = ORDER[i], d = DATA[id];
   $('vc').textContent = String(i + 1).padStart(2, '0') + ' / ' + String(ORDER.length).padStart(2, '0');
   $('vd').textContent = d.date; $('vcap').textContent = d.cap;
   $('vl').innerHTML = d.links.map(([l, u]) => `<a class="ln${{l === 'try it' ? ' on' : ''}}" href="${{u}}"${{u.startsWith('https://krsatvik.xyz') ? '' : ' target="_blank" rel="noopener"'}}>${{l}}${{ARROW}}</a>`).join('');
   $('vr').innerHTML = d.sound ? `<button class="tg snd" type="button" aria-label="sound" aria-pressed="false">${{SPK}}</button>` : '';
-  const sb = V.querySelector('.snd'); if (sb) sb.onclick = () => {{ soundOn = vv.muted; vv.muted = !soundOn; syncSnd(); }};
+  const sb = V.querySelector('.snd'); if (sb) sb.onclick = () => {{ soundOn = vv.muted; vv.muted = !soundOn; syncSnd(); if (soundOn) track('sound_on', {{item: ORDER[cur], where: 'open'}}); }};
   $('vp').disabled = i === 0; $('vn').disabled = i === ORDER.length - 1;
   fit(); setSlide(0); syncSnd();
   if (push !== false) history[V.hidden ? 'pushState' : 'replaceState']({{v: id}}, '', '#' + id);
@@ -353,12 +369,12 @@ document.querySelectorAll('main .card .media').forEach(m => m.tagName === 'BUTTO
   const card = m.closest('.card'), i = ORDER.indexOf(card.id), d = DATA[card.id];
   const s = card.querySelector('.snd'); soundOn = !!d.sound;  /* the tap that opens is the tap that lets it speak */
   if (s && s.getAttribute('aria-pressed') === 'true') {{ s.setAttribute('aria-pressed', 'false'); card.querySelector('video').muted = true; }}
-  show(i);
+  show(i, undefined, 'card');
 }}));
 $('vx').onclick = () => close();
-$('vp').onclick = () => cur > 0 && show(cur - 1);
-$('vn').onclick = () => cur < ORDER.length - 1 && show(cur + 1);
-$('sp').onclick = () => setSlide(slide - 1); $('sn').onclick = () => setSlide(slide + 1);
+$('vp').onclick = () => cur > 0 && show(cur - 1, undefined, 'prev');
+$('vn').onclick = () => cur < ORDER.length - 1 && show(cur + 1, undefined, 'next');
+$('sp').onclick = () => {{ setSlide(slide - 1); track('slide', {{item: ORDER[cur], slide: slide + 1}}); }}; $('sn').onclick = () => {{ setSlide(slide + 1); track('slide', {{item: ORDER[cur], slide: slide + 1}}); }};
 addEventListener('keydown', e => {{
   if (V.hidden) return;
   if (e.key === 'Escape') close();
@@ -380,7 +396,7 @@ $('vm').addEventListener('touchend', e => {{
 }});
 /* a shared link to one post opens it (muted: no tap yet) */
 const h = location.hash.slice(1);
-if (DATA[h]) {{ history.replaceState(null, '', location.pathname); soundOn = false; show(ORDER.indexOf(h)); }}
+if (DATA[h]) {{ history.replaceState(null, '', location.pathname); soundOn = false; show(ORDER.indexOf(h), undefined, 'link'); }}
 </script>
 </body>
 </html>
