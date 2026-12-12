@@ -1064,13 +1064,13 @@ function recFrame(dt) {
     if (vf) vf.close(); }
   if (base) base.close();
 }
-/* the film is not to slow the play. The pace of the frames is noted while nothing is being filmed (before the first screen has gone by); if it drops once filming begins, the busiest coder is closed, and the next if that was not enough, three at most. The film is then made from a coder that took frames less often: the same length and speed, fewer frames a second. After a quarter of a minute without trouble the watch ends */
+/* the film is not to slow the play. The pace of the frames is noted while nothing is being filmed (before the first screen has gone by); if it drops once filming begins, the busiest coder is closed, and the next if that was not enough, two at most. The film is then made from a coder that took frames less often: the same length and speed, fewer frames a second. After a quarter of a minute without trouble the watch ends */
 function recGovern(gap) {
   const R = REC; if (!R || R.mode !== 'wc' || !R.ok || R.gov < 0 || gap > 250) return; /* a tab that was away is not the film's doing */
   if (!filmGate()) { R.pre += (gap - R.pre) / 200; return; }
   R.gt += gap; if (R.gt < 700) return; R.gs += gap; R.gn++; if (R.gs < 3000) return;
   const avg = R.gs / R.gn, live = R.tiers.filter(t => t.ok); R.gt = R.gs = R.gn = 0;
-  if (avg > R.pre * 1.2 + 1.5) { if (R.shed < 3 && live.length > 1) { tierEnd(live[0]); R.shed++; R.gov = 0; } else R.gov = -1; return; } /* three closed and still slow: it is not the film */
+  if (avg > R.pre * 1.2 + 1.5) { if (R.shed < 2 && live.length > 1) { tierEnd(live[0]); R.shed++; R.gov = 0; } else R.gov = -1; return; } /* two closed and still slow: it is not the film, and a third would leave a film of stills */
   if (++R.gov >= 4) R.gov = -1;
 }
 /* which coder's film it is to be: the slowest-running one that still holds the play from its start; and where in it the film begins (its start, but for the fastest of all once that has run past the longest film) */
