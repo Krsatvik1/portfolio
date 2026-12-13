@@ -1009,8 +1009,8 @@ function goStart() { if (started) return; started = true; startAt = performance.
 /* how far the paper has come since start, top middle, in metres and then kilometres: a house here is drawn about 25 px long and taken as 10 m, so 2.5 px are a metre. Put on after the film has taken its frame, so it is never in a film */
 const PXM = 2.5;
 function distText() { const m = Math.max(0, scroll) / PXM; return m < 1000 ? `${Math.floor(m / 10) * 10} m` : `${(Math.floor(m / 100) / 10).toFixed(1)} km`; }
-function drawDist() {
-  if (!started) return; const g = cx, a = clamp((performance.now() - startAt) / 600, 0, 1), txt = distText(), top = (document.getElementById('sat').offsetHeight || 0) + 22;
+function drawDist(at) { /* at: a fixed top in css px, for the reel recorder (clear of Instagram's own top bar) */
+  if (!started) return; const g = cx, a = clamp((performance.now() - startAt) / 600, 0, 1), txt = distText(), top = at ?? ((document.getElementById('sat').offsetHeight || 0) + 22);
   g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalAlpha = .46 * a; g.fillStyle = PAL.ink; g.font = '500 12px ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   let dw = 0; for (let d = 0; d < 10; d++) dw = Math.max(dw, g.measureText(String(d)).width); const tr = .3; /* figures on even steps, so the number does not shiver as it counts; a little air between them at this size */
   const ws = [...txt].map(c => (/\d/.test(c) ? dw : g.measureText(c).width) + tr); let x = PX + W / 2 - (ws.reduce((p, q) => p + q, 0) - tr) / 2;
@@ -1121,7 +1121,7 @@ function recGovern(gap) {
   R.gt += gap; if (R.gt < 700) return; R.gs += gap; R.gn++; if (R.gs < 3000) return;
   const avg = R.gs / R.gn, live = R.tiers.filter(t => t.ok); R.gt = R.gs = R.gn = 0;
   const can = live.filter(t => t.k > 0 || R.clock > FILM_MAX); /* the film as played is never closed while the play still fits one film: a short play is shared as it was */
-  if (avg > R.pre * 1.2 + 1.5) { if (R.shed < 2 && can.length && live.length > 1) { tierEnd(can[0]); R.shed++; R.gov = 0; } else R.gov = -1; return; } /* two closed and still slow: it is not the film, and a third would leave a film of stills */
+  if (avg > R.pre * 1.5 + 4) { /* only a real drop, well under the pace before filming: closing a coder makes the film run faster, so it is not done lightly */ if (R.shed < 2 && can.length && live.length > 1) { tierEnd(can[0]); R.shed++; R.gov = 0; } else R.gov = -1; return; } /* two closed and still slow: it is not the film, and a third would leave a film of stills */
   if (++R.gov >= 4) R.gov = -1;
 }
 /* which coder's film it is to be: the slowest-running one that still holds the play from its start; and where in it the film begins (its start, but for the fastest of all once that has run past the longest film) */
@@ -1130,7 +1130,7 @@ function recTier() { const L = REC.tiers.filter(t => t.ok && t.desc && t.gops.le
 function recFrom(t) { const L = t.gops, end = tierEndT(t); let i = 0; while (i < L.length - 1 && end - L[i].t > FILM_MAX * 1e6) i++; return i; }
 function recPick(t) { return t.gops.slice(recFrom(t)).flatMap(q => q.s); }
 /* how fast the film runs: as played up to the longest film, then twice, four times and so on, whichever first fits. A coder slower-running than that (one left after others were closed early) has its frames spread out to it */
-function recSpeed(t) { const T = (tierEndT(t) - t.gops[recFrom(t)].t) / 1e6 * t.div; let s = 1; while (T / s > FILM_MAX && s < t.div) s *= 2; return s; }
+function recSpeed(t) { return t.div; } /* a coder's film always runs at its own pace, every frame it took one after the next at thirty a second. (Spreading a sparser coder's frames out to a slower speed, once a closer one had been closed, held each frame twice: a film at fifteen a second that stuttered) */
 const recDur = () => { const R = REC; if (!R || !R.ok) return 0; if (R.mode === 'mr') return R.mrs.length ? R.clock - R.mrs[0].t0 : 0; const t = recTier(); return t ? (tierEndT(t) - t.gops[recFrom(t)].t) / 1e6 * t.div / recSpeed(t) : 0; };
 const filmCan = () => filmGate() && (!(REC && REC.ok) || recDur() >= FILM_MIN);
 /* the kept frames written out as a plain mp4: the index first, then the frames, so it opens anywhere and at once */
@@ -1138,7 +1138,7 @@ function mux(R, T, S, slow = 1) {
   const u32 = n => [n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255], u16 = n => [n >> 8 & 255, n & 255], str = t => [...t].map(c => c.charCodeAt(0)), Z = n => new Array(n).fill(0);
   const box = (type, ...parts) => { let n = 8; for (const q of parts) n += q.length; const o = new Uint8Array(n); o.set(u32(n)); o.set(str(type), 4); let k = 8; for (const q of parts) { o.set(q, k); k += q.length; } return o; };
   const full = (type, flags, ...parts) => box(type, u32(flags), ...parts);
-  const TS = 90000, t = S.map(q => Math.round((q.t - S[0].t) * .09 * slow)), dl = t.map((v, i) => i < t.length - 1 ? Math.max(1, t[i + 1] - v) : 0); dl[dl.length - 1] = dl.length > 1 ? dl[dl.length - 2] : 3000;
+  const TS = 90000, dl = S.map(() => Math.round(TS / FILM_FPS * slow)); /* every frame the same length, so the film plays evenly wherever it is sent: a frame taken a little late is not held, and an app that re-codes it has nothing uneven to stutter on */
   const dur = dl.reduce((a, b) => a + b, 0), runs = []; for (const d of dl) { const l = runs[runs.length - 1]; if (l && l[1] === d) l[0]++; else runs.push([1, d]); }
   const keys = []; S.forEach((q, i) => { if (q.key) keys.push(i + 1); }); let size = 0; for (const q of S) size += q.d.length;
   const MAT = [0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000].flatMap(u32), cs = T.cs, CP = { bt709: 1, smpte170m: 6, bt470bg: 5 }, CT = { bt709: 1, smpte170m: 6, 'iec61966-2-1': 13 }, CM = { bt709: 1, smpte170m: 6, bt470bg: 5, rgb: 0 };
@@ -1782,7 +1782,7 @@ for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, e => {
 cv.addEventListener('lostpointercapture', e => { if (gest && e.pointerId === gest.pid) gest = null; if (held && e.pointerId === held.pid) held.up = true; });
 addEventListener('keydown', e => { if (!started && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); goStart(); return; } if (e.key === 'l') LOOK = 'abcd'['abcd'.indexOf(LOOK) + 1] || 'a'; });
 window.__dbg = { get creatures() { return creatures; }, life: { mk, pose, drawItems, drawLife, lifeStep, spawn, lifeFeat, mkPath, SHAPE, KP, riverX, waterAt, lakeAt, lakeR }, lakes: n => { const o = []; for (let k = 1; k <= n; k++) for (let m = 0; m < 2; m++) { const L = lakeOf(k, m); o.push(L ? [k, m, Math.round(L.x), Math.round(L.y), Math.round(L.r)] : null); } return o; }, set look(v) { LOOK = v; }, get PX() { return PX; }, get H() { return H; }, get W() { return W; }, step, render, get tools() { return tools; }, get features() { return features; }, get zones() { return zones; }, get scroll() { return scroll; }, get vel() { return vel; },
-  start: goStart, get started() { return started; }, distText, grabAt: (x, y) => { const t = hitTool(x, y); return t && t.type; }, get sel() { return sel; }, reseed, startFilm, endFilm, get film() { return film; }, get rec() { return REC; }, recDur, filmCan, recPick, recTier, mux, recFrame, get perf() { return PERF; }, filmWords, get btns() { return btns; }, get seed() { return SEED; }, choose(type, pot) { sel = tools.find(t => t.type === type) || null; if (sel && pot !== undefined) sel.pot = pot; return !!sel; }, get pots() { return pots; }, get shapes() { return shapes; }, get pend() { return pend; }, get held() { return held; },
+  start: goStart, get started() { return started; }, distText, drawDist, grabAt: (x, y) => { const t = hitTool(x, y); return t && t.type; }, get sel() { return sel; }, reseed, startFilm, endFilm, get film() { return film; }, get rec() { return REC; }, recDur, filmCan, recPick, recTier, mux, recFrame, get perf() { return PERF; }, filmWords, get btns() { return btns; }, get seed() { return SEED; }, choose(type, pot) { sel = tools.find(t => t.type === type) || null; if (sel && pot !== undefined) sel.pot = pot; return !!sel; }, get pots() { return pots; }, get shapes() { return shapes; }, get pend() { return pend; }, get held() { return held; },
   stats() { const live = features.filter(f => !f.dead), open = live.filter(f => !f.done);
     return { t: +T.toFixed(1), vel: +vel.toFixed(1), busy: tools.filter(t => t.mode !== 'idle').length + '/' + tools.length, modes: tools.map(t => t.type + ':' + t.mode).join(' '), feats: live.length, open: open.length,
       queue: (() => { const q = {}; for (const f of open) for (const st of f.stages) if (!st.done && (f.user || (f.bb[1] + f.bb[3]) / 2 + scroll >= st.band * H)) q[st.tool] = (q[st.tool] || 0) + Math.round(st.strokes.reduce((a, b) => a + b.len + 40, 0)); return q; })(),
