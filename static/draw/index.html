@@ -1010,7 +1010,7 @@ function drawStart() {
   g.globalAlpha = A * .5; g.fillStyle = PAL.ink; g.font = '500 13px ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '0px'; g.textAlign = 'center'; g.fillText('start', x, b.y + b.r + 28);
   g.restore();
 }
-function goStart() { if (started) return; started = true; startAt = performance.now(); startDown = null; last = performance.now(); cv.className = ''; track('start'); try { dispatchEvent(new Event('drawalong:start')); } catch (_) {} } /* a press, so sound may begin from here */
+function goStart() { if (started) return; if (IG && !iabTried) { iabTried = true; openOut(); return; } /* inside Instagram the first press of start leaves for the phone's own browser (Instagram asks first); a second press here plays anyway */ started = true; startAt = performance.now(); startDown = null; last = performance.now(); cv.className = ''; track('start'); try { dispatchEvent(new Event('drawalong:start')); } catch (_) {} } /* a press, so sound may begin from here */
 /* how far the paper has come since start, top middle, in metres and then kilometres: a house here is drawn about 25 px long and taken as 10 m, so 2.5 px are a metre. On the screen it is put on after the film has taken its frame; the film gets its own copy, drawn to the film's size (recDraw) */
 const PXM = 2.5;
 function distText(unit) { const m = Math.max(0, scroll) / PXM; if (unit === 'm') return `${(Math.floor(m / 10) * 10).toLocaleString('en')} m`; /* metres all the way, for the reel recorder, so the number keeps climbing */ return m < 1000 ? `${Math.floor(m / 10) * 10} m` : `${(Math.floor(m / 100) / 10).toFixed(1)} km`; }
@@ -1205,7 +1205,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) recCl
 function saveFilm(file) { const a = document.createElement('a'), u = URL.createObjectURL(file); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
 /* Instagram opens links in its own browser, which has no share sheet and drops every download, so a film made there can never leave it. Visitors from the Instagram bio are sent to their own browser before they play: a link Android hands to the default browser, and Instagram's own "open outside" link on iPhone. If the page is still here 2 s later, the steps by hand */
 const IG = /\bInstagram/i.test(navigator.userAgent) || Q.has('iab'), /* ?iab tries it in any browser */ ANDROID = /Android/i.test(navigator.userAgent), iabEl = document.getElementById('iab'), fO = document.getElementById('fo');
-let iabBusy = false;
+let iabBusy = false, iabTried = false;
 function iabSay(manual) {
   iabEl.textContent = ''; const btn = document.createElement('button');
   if (manual) { iabEl.append('tap ⋯ at the top, then open in external browser, or '); btn.textContent = 'copy link'; btn.onclick = () => { try { navigator.clipboard.writeText('https://krsatvik.xyz/draw').then(() => { btn.textContent = 'link copied'; }, () => {}); } catch (_) {} track('iab_copy'); }; }

@@ -234,6 +234,21 @@ document.addEventListener('click', e => {
   track('link_click', {item, link, link_url: a.href});
 }, true);
 
+/* Instagram's own browser can't save the films /draw makes, so from inside Instagram the draw tile leaves for the phone's own
+   browser: Android's intent link (Instagram asks "you are about to leave the app"), Instagram's own "open outside" link on iPhone.
+   On iPhone, if nothing has happened 2.5 s after the tap, /draw opens here instead, where start offers the same way out */
+(() => {
+  const ua = navigator.userAgent, a = document.getElementById('draw-along');
+  if (!a || !(/\bInstagram/i.test(ua) || new URLSearchParams(location.search).has('iab'))) return;
+  const android = /Android/i.test(ua), url = 'https://' + (location.host || 'krsatvik.xyz') + '/draw';
+  a.href = android ? 'intent://' + url.slice(8) + '#Intent;scheme=https;end' : 'instagram://extbrowser/?url=' + encodeURIComponent(url);
+  a.addEventListener('click', () => {
+    track('iab_open', {item: 'draw-along', os: android ? 'android' : 'ios'});
+    if (!android) { let left = false; const go = () => { left = true; }; addEventListener('pagehide', go, {once: true}); addEventListener('blur', go, {once: true});
+      setTimeout(() => { if (!left && document.visibilityState === 'visible') location.href = '/draw'; }, 2500); }
+  });
+})();
+
 /* the viewer */
 let cur = -1, soundOn = false, opening = false;
 const desk = () => innerWidth >= 1100;
