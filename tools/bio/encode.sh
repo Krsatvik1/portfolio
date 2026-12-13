@@ -8,7 +8,7 @@ enc() { # src out w h audio(0/1) postert
   ffmpeg -nostdin -y -v error -i "$1" -vf "scale=$3:$4:flags=lanczos,fps=$FPS,format=yuv420p" -c:v libx264 -preset slow -crf 26 -profile:v high -movflags +faststart $a "$O/$2.mp4"
   ffmpeg -nostdin -y -v error -ss "${6:-0}" -i "$1" -frames:v 1 -vf "scale=$3:$4:flags=lanczos" -c:v libwebp -quality 72 "$O/$2.webp"
 }
-enc "$F/s20-draw-along/reel/out/reel-v4/reel-v4-music-calm-ambient-1-synthwave-4k.mp4" draw 720 1280 1
+enc "$F/s20-draw-along/reel/out/reel-v6/reel-v6.mp4" draw 720 1280 0 12.5
 enc "$F/s19-heron-breakdown/out/s19-heron-breakdown-read.mp4" heron-breakdown 720 1280 0
 enc "$F/s17-heron/out/heron-vscode.mp4" heron 720 1280 0
 enc "$F/s11-tilt/out/s11-tilt-graded.mp4" game-over 720 720 0
