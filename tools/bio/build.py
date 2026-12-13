@@ -231,7 +231,7 @@ JS = r'''
 const DATA = __DATA__, ORDER = __ORDER__;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => document.getElementById(id);
-const track = (n, p) => { try { window.gtag && gtag('event', n, p); window.clarity && clarity('event', n); } catch (_) {} };
+const track = (n, p) => { try { window.gtag && gtag('event', n, p); if (window.clarity) { clarity('event', n); for (const [k, v] of Object.entries(p || {})) clarity('set', n + '_' + k, String(v)); } } catch (_) {} };
 const load = v => { if (!v.poster) v.poster = v.dataset.poster; if (!v.getAttribute('src')) v.src = v.dataset.src; };
 const unload = v => { if (v.getAttribute('src')) { v.pause(); v.removeAttribute('src'); v.load(); } };
 const V = $('v'), feed = $('feed'), slides = [...feed.querySelectorAll('.sl')], MAIN = document.querySelector('main'), TOP = document.querySelector('.top');
@@ -265,7 +265,7 @@ document.addEventListener('click', e => {
 (() => {
   const ua = navigator.userAgent, a = document.getElementById('draw-along');
   if (!a || !(/\bInstagram/i.test(ua) || new URLSearchParams(location.search).has('iab'))) return;
-  const android = /Android/i.test(ua), url = 'https://' + (location.host || 'krsatvik.xyz') + '/draw';
+  const android = /Android/i.test(ua), url = 'https://' + (location.host || 'krsatvik.xyz') + '/draw?utm_source=instagram&utm_medium=hop&utm_campaign=bio_tile';
   a.href = android ? 'intent://' + url.slice(8) + '#Intent;scheme=https;end' : 'instagram://extbrowser/?url=' + encodeURIComponent(url);
   a.addEventListener('click', () => {
     track('iab_open', {item: 'draw-along', os: android ? 'android' : 'ios'});

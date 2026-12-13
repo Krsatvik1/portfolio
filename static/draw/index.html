@@ -41,7 +41,7 @@ const Q = new URLSearchParams(location.search);
 const cv = document.getElementById('c'), cx = cv.getContext('2d');
 let SEED = Q.has('seed') ? +Q.get('seed') : (Math.random() * 1e9) | 0;
 /* what people do here, for the site's analytics: sent only if the page has been given gtag or clarity when it is published, otherwise nothing happens. It never throws */
-function track(name, params) { try { if (typeof window.gtag === 'function') window.gtag('event', name, params || {}); if (typeof window.clarity === 'function') window.clarity('event', name); } catch (_) {} }
+function track(name, params) { try { if (typeof window.gtag === 'function') window.gtag('event', name, params || {}); if (typeof window.clarity === 'function') { window.clarity('event', name); for (const [k, v] of Object.entries(params || {})) window.clarity('set', `${name}_${k}`, String(v)); } } catch (_) {} } /* Clarity takes the details as session tags (event_param = value), so recordings can be filtered by them */
 /* the journey waits for a press of start. A still, a jump in time (?t=) or a recorder stepping the page itself begin already under way */
 let started = Q.has('still') || Q.has('t'), startAt = -1e9, startDown = null, startNudge = -1e9;
 
@@ -1215,7 +1215,8 @@ function iabSay(manual) {
 function openOut() {
   if (iabBusy) return; iabBusy = true; track('iab_open', { os: ANDROID ? 'android' : 'ios' });
   const host = location.host || 'krsatvik.xyz', path = location.pathname || '/draw';
-  location.href = ANDROID ? `intent://${host}${path}#Intent;scheme=https;end` : 'instagram://extbrowser/?url=' + encodeURIComponent(`https://${host}${path}`);
+  const q = '?utm_source=instagram&utm_medium=hop&utm_campaign=draw_start'; /* so a visit that made the hop shows up as one */
+  location.href = ANDROID ? `intent://${host}${path}${q}#Intent;scheme=https;end` : 'instagram://extbrowser/?url=' + encodeURIComponent(`https://${host}${path}${q}`);
   setTimeout(() => { iabBusy = false; if (document.visibilityState === 'visible') { iabSay(true); iabEl.hidden = false; if (film) { fN.textContent = 'tap ⋯ at the top, then open in external browser'; fN.className = 'on'; } } }, 2000);
 }
 if (IG) { iabSay(false); iabEl.hidden = started; addEventListener('drawalong:start', () => { iabEl.style.opacity = '0'; setTimeout(() => { iabEl.hidden = true; iabEl.style.opacity = ''; }, 300); }); track('iab_seen'); }
@@ -1225,7 +1226,7 @@ fS.addEventListener('click', () => {
   const f = film; if (!f || !f.blob) return; const file = filmFile();
   const w = f.words; try { if (navigator.clipboard) navigator.clipboard.writeText(w.ig).then(() => { fN.textContent = 'caption copied, paste it in instagram'; fN.className = 'on'; }, () => {}); } catch (_) {} /* in the same tap as the share, while the page may still write */
   const save = () => saveFilm(file);
-  if (f.canShare) navigator.share({ files: [file], text: w.x }).then(() => track('share_done', { target: 'share_sheet' }), e => { if (!e || e.name !== 'AbortError') { save(); track('share_done', { target: 'download' }); } }); /* the phone's own share sheet, where the page is allowed it; refused (not just closed), the file is saved instead. Which app it went to the page is not told */
+  if (f.canShare) navigator.share({ files: [file], text: w.x }).then(() => track('share_done', { target: 'share_sheet' }), e => { if (e && e.name === 'AbortError') track('share_done', { target: 'cancelled' }); if (!e || e.name !== 'AbortError') { save(); track('share_done', { target: 'download' }); } }); /* the phone's own share sheet, where the page is allowed it; refused (not just closed), the file is saved instead. Which app it went to the page is not told */
   else { save(); track('share_done', { target: 'download' }); }
 });
 
