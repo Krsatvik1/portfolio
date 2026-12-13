@@ -259,18 +259,21 @@ document.addEventListener('click', e => {
   track('link_click', {item, link, link_url: a.href});
 }, true);
 
-/* Instagram's own browser can't save the films /draw makes, so from inside Instagram the draw tile leaves for the phone's own
-   browser: Android's intent link (Instagram asks "you are about to leave the app"), Instagram's own "open outside" link on iPhone.
-   On iPhone, if nothing has happened 2.5 s after the tap, /draw opens here instead, where start offers the same way out */
+/* in-app browsers (Instagram, X, Facebook, any Android app's WebView) can't save the films /draw makes, so from inside one the draw tile leaves for
+   the phone's own browser. Android: an intent link (Instagram asks "you are about to leave the app"). iPhone: Instagram's own "open outside" link.
+   X on iPhone blocks every way out a page can try, so there the tile just opens /draw, which says where X's own button is.
+   If nothing has happened 2.5 s after the tap (except Android Instagram, whose prompt may still be up), /draw opens here instead, where start offers the way out again */
 (() => {
-  const ua = navigator.userAgent, a = document.getElementById('draw-along');
-  if (!a || !(/\bInstagram/i.test(ua) || new URLSearchParams(location.search).has('iab'))) return;
-  const android = /Android/i.test(ua), url = 'https://' + (location.host || 'krsatvik.xyz') + '/draw?utm_source=instagram&utm_medium=hop&utm_campaign=bio_tile';
+  const ua = navigator.userAgent, a = document.getElementById('draw-along'), q = new URLSearchParams(location.search), android = /Android/i.test(ua);
+  const app = /\bInstagram/i.test(ua) ? 'instagram' : /\bTwitter/i.test(ua) ? 'x' : /FBAN|FBAV|FB_IAB/i.test(ua) ? 'facebook' : android && /; wv\)/.test(ua) ? 'app' : q.has('iab') ? (q.get('iab') || 'instagram') : '';
+  if (!a || !app || !(android || app === 'instagram')) return;
+  const url = 'https://' + (location.host || 'krsatvik.xyz') + '/draw?utm_source=' + app + '&utm_medium=hop&utm_campaign=bio_tile';
   a.href = android ? 'intent://' + url.slice(8) + '#Intent;scheme=https;end' : 'instagram://extbrowser/?url=' + encodeURIComponent(url);
   a.addEventListener('click', () => {
-    track('iab_open', {item: 'draw-along', os: android ? 'android' : 'ios'});
-    if (!android) { let left = false; const go = () => { left = true; }; addEventListener('pagehide', go, {once: true}); addEventListener('blur', go, {once: true});
-      setTimeout(() => { if (!left && document.visibilityState === 'visible') location.href = '/draw'; }, 2500); }
+    track('iab_open', {item: 'draw-along', os: android ? 'android' : 'ios', app});
+    if (android && app === 'instagram') return;
+    let left = false; const go = () => { left = true; }; addEventListener('pagehide', go, {once: true}); addEventListener('blur', go, {once: true});
+    setTimeout(() => { if (!left && document.visibilityState === 'visible') location.href = '/draw'; }, 2500);
   });
 })();
 

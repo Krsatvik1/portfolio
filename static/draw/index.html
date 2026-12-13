@@ -24,7 +24,7 @@ canvas.over{cursor:pointer}canvas.sheet,canvas.held{cursor:crosshair}
 #iab[hidden]{display:none}
 #iab button{all:unset;cursor:pointer;color:rgba(38,39,44,.9);text-decoration:underline;text-underline-offset:3px;padding:6px 2px;-webkit-tap-highlight-color:transparent}
 #fo{display:none!important}
-#film.iab #fo{display:grid!important}#film.iab #fn{height:auto;max-width:280px;text-align:center}#film.iab #fd,#film.iab #fs{display:none}
+#film.iab #fo{display:grid!important}#film.iab #fn{height:auto;max-width:280px;text-align:center}#film.iab #fd,#film.iab #fs,#film.nohop #fo{display:none!important}
 </style></head><body><canvas id="c"></canvas><p id="iab" hidden></p><i id="sa" style="position:fixed;left:0;bottom:0;width:0;height:env(safe-area-inset-bottom,0px)"></i><i id="sat" style="position:fixed;left:0;top:0;width:0;height:env(safe-area-inset-top,0px)"></i>
 <div id="film" hidden><video id="pv" playsinline muted loop autoplay></video><img id="pi" alt=""><div id="fb"><button id="fx" aria-label="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button id="fd" aria-label="save"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.8L12 15.2l4.5-4.4"/><path d="M5 13.5V20h14v-6.5"/></svg></button><button id="fo" aria-label="open in your browser"><svg viewBox="0 0 24 24"><path d="M13.5 4.5H19.5V10.5M19.5 4.5L11 13"/><path d="M17 14v5.5H4.5V7H10"/></svg></button><button id="fs" aria-label="share"><svg viewBox="0 0 24 24"><path class="up" d="M12 15V4M7.5 8.2L12 3.8l4.5 4.4"/><path class="dn" d="M12 4v11M7.5 10.8L12 15.2l4.5-4.4"/><path d="M5 13.5V20h14v-6.5"/></svg></button></div><p id="fn"></p></div>
 <script>
@@ -1010,7 +1010,7 @@ function drawStart() {
   g.globalAlpha = A * .5; g.fillStyle = PAL.ink; g.font = '500 13px ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '0px'; g.textAlign = 'center'; g.fillText('start', x, b.y + b.r + 28);
   g.restore();
 }
-function goStart() { if (started) return; if (IG && !iabTried) { iabTried = true; openOut(); return; } /* inside Instagram the first press of start leaves for the phone's own browser (Instagram asks first); a second press here plays anyway */ started = true; startAt = performance.now(); startDown = null; last = performance.now(); cv.className = ''; track('start'); try { dispatchEvent(new Event('drawalong:start')); } catch (_) {} } /* a press, so sound may begin from here */
+function goStart() { if (started) return; if (HOP && !iabTried) { iabTried = true; openOut(); return; } /* inside Instagram the first press of start leaves for the phone's own browser (Instagram asks first); a second press here plays anyway */ started = true; startAt = performance.now(); startDown = null; last = performance.now(); cv.className = ''; track('start'); try { dispatchEvent(new Event('drawalong:start')); } catch (_) {} } /* a press, so sound may begin from here */
 /* how far the paper has come since start, top middle, in metres and then kilometres: a house here is drawn about 25 px long and taken as 10 m, so 2.5 px are a metre. On the screen it is put on after the film has taken its frame; the film gets its own copy, drawn to the film's size (recDraw) */
 const PXM = 2.5;
 function distText(unit) { const m = Math.max(0, scroll) / PXM; if (unit === 'm') return `${(Math.floor(m / 10) * 10).toLocaleString('en')} m`; /* metres all the way, for the reel recorder, so the number keeps climbing */ return m < 1000 ? `${Math.floor(m / 10) * 10} m` : `${(Math.floor(m / 100) / 10).toFixed(1)} km`; }
@@ -1192,8 +1192,8 @@ function filmReady() {
   const f = film; f.dur = f.dur || (REC && REC.mode === 'mr' ? Math.min(MR_MAX, REC.clock) : recDur()); f.speed = f.speed || 1; f.drew = shapes.length > 0; f.words = filmWords(f); fN.textContent = ''; fN.className = '';
   const v = f.ext !== 'png', el = v ? pv : pi; try { f.canShare = !!(navigator.canShare && navigator.canShare({ files: [filmFile()] })); } catch (_) { f.canShare = false; }
   f.url = URL.createObjectURL(f.blob); pv.style.aspectRatio = pi.style.aspectRatio = `${REC.w}/${REC.h}`; el.src = f.url; if (v) { const q = pv.play(); if (q && q.catch) q.catch(() => {}); }
-  filmEl.className = (v ? 'vid ' : 'pic ') + (f.canShare ? 'share' : 'save') + (IG && !f.canShare ? ' iab' : ''); filmEl.hidden = false;
-  if (IG && !f.canShare) { fN.textContent = 'instagram can\'t save films. open in your browser and play again'; fN.className = 'on'; }
+  filmEl.className = (v ? 'vid ' : 'pic ') + (f.canShare ? 'share' : 'save') + (IG ? ' iab' + (HOP ? '' : ' nohop') : ''); /* in-app browsers can't download, whatever share says, and the film screen is download only */ filmEl.hidden = false;
+  if (IG) { fN.textContent = HOP ? `${APPNAME} can't save films. open in your browser and play again` : `${APPNAME} can't save films. ${HOW}, and play again`; fN.className = 'on'; }
   track('film_open', { kind: v ? 'video' : 'picture', seconds: Math.round((f.dur || 0) * (f.speed || 1)), speed: f.speed || 1, drew: f.drew });
 }
 function endFilm() {
@@ -1204,22 +1204,31 @@ fX.addEventListener('click', endFilm);
 document.addEventListener('visibilitychange', () => { if (document.hidden) recClear(); }); /* a recorder would go on counting the time away as a still picture */
 function saveFilm(file) { const a = document.createElement('a'), u = URL.createObjectURL(file); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
 /* Instagram opens links in its own browser, which has no share sheet and drops every download, so a film made there can never leave it. Visitors from the Instagram bio are sent to their own browser before they play: a link Android hands to the default browser, and Instagram's own "open outside" link on iPhone. If the page is still here 2 s later, the steps by hand */
-const IG = /\bInstagram/i.test(navigator.userAgent) || Q.has('iab'), /* ?iab tries it in any browser */ ANDROID = /Android/i.test(navigator.userAgent), iabEl = document.getElementById('iab'), fO = document.getElementById('fo');
+/* in-app browsers (Instagram, X, Facebook, any Android app's own WebView) can't save or share a film, so the page offers the way out to the phone's own browser.
+   Android: an intent link (Instagram asks "leave the app"; X's handling is untested, so a manual line follows after 2 s). iPhone: Instagram's own extbrowser link;
+   X on iPhone blocks every way out a page can try (11 of 11 in a 2026 field test), so there it only says where X's own button is. ?iab=x (or ?iab) tries it in any browser */
+const UA = navigator.userAgent, ANDROID = /Android/i.test(UA),
+  APP = /\bInstagram/i.test(UA) ? 'instagram' : /\bTwitter/i.test(UA) ? 'x' : /FBAN|FBAV|FB_IAB/i.test(UA) ? 'facebook' : ANDROID && /; wv\)/.test(UA) ? 'app' : Q.has('iab') ? (Q.get('iab') || 'instagram') : '',
+  IG = !!APP, HOP = !!APP && (ANDROID || APP === 'instagram'),
+  HOW = APP === 'x' ? (ANDROID ? 'tap ⋮ at the top, then open in browser' : 'tap the address bar at the bottom, then open in browser') : APP === 'instagram' ? 'tap ⋯ at the top, then open in external browser' : 'open the menu, then open in browser',
+  APPNAME = { instagram: 'instagram', x: 'x', facebook: 'facebook' }[APP] || 'this app',
+  iabEl = document.getElementById('iab'), fO = document.getElementById('fo');
 let iabBusy = false, iabTried = false;
 function iabSay(manual) {
   iabEl.textContent = ''; const btn = document.createElement('button');
-  if (manual) { iabEl.append('tap ⋯ at the top, then open in external browser, or '); btn.textContent = 'copy link'; btn.onclick = () => { try { navigator.clipboard.writeText('https://krsatvik.xyz/draw').then(() => { btn.textContent = 'link copied'; }, () => {}); } catch (_) {} track('iab_copy'); }; }
+  if (manual || !HOP) { iabEl.append(`${manual ? '' : 'to save your film, '}${HOW}, or `); btn.textContent = 'copy link'; btn.onclick = () => { try { navigator.clipboard.writeText('https://krsatvik.xyz/draw').then(() => { btn.textContent = 'link copied'; }, () => {}); } catch (_) {} track('iab_copy', { app: APP }); }; }
   else { iabEl.append('to save your film, '); btn.textContent = 'open in your browser'; btn.onclick = openOut; }
   iabEl.append(btn);
 }
 function openOut() {
-  if (iabBusy) return; iabBusy = true; track('iab_open', { os: ANDROID ? 'android' : 'ios' });
+  if (!HOP) { iabSay(true); iabEl.hidden = false; return; }
+  if (iabBusy) return; iabBusy = true; track('iab_open', { os: ANDROID ? 'android' : 'ios', app: APP });
   const host = location.host || 'krsatvik.xyz', path = location.pathname || '/draw';
-  const q = '?utm_source=instagram&utm_medium=hop&utm_campaign=draw_start'; /* so a visit that made the hop shows up as one */
+  const q = `?utm_source=${APP}&utm_medium=hop&utm_campaign=draw_start`; /* so a visit that made the hop shows up as one */
   location.href = ANDROID ? `intent://${host}${path}${q}#Intent;scheme=https;end` : 'instagram://extbrowser/?url=' + encodeURIComponent(`https://${host}${path}${q}`);
-  setTimeout(() => { iabBusy = false; if (document.visibilityState === 'visible') { iabSay(true); iabEl.hidden = false; if (film) { fN.textContent = 'tap ⋯ at the top, then open in external browser'; fN.className = 'on'; } } }, 2000);
+  setTimeout(() => { iabBusy = false; if (document.visibilityState === 'visible') { iabSay(true); iabEl.hidden = false; if (film) { fN.textContent = HOW; fN.className = 'on'; } } }, 2000);
 }
-if (IG) { iabSay(false); iabEl.hidden = started; addEventListener('drawalong:start', () => { iabEl.style.opacity = '0'; setTimeout(() => { iabEl.hidden = true; iabEl.style.opacity = ''; }, 300); }); track('iab_seen'); }
+if (IG) { iabSay(false); iabEl.hidden = started; addEventListener('drawalong:start', () => { iabEl.style.opacity = '0'; setTimeout(() => { iabEl.hidden = true; iabEl.style.opacity = ''; }, 300); }); track('iab_seen', { app: APP, os: ANDROID ? 'android' : 'ios' }); }
 fO.addEventListener('click', openOut);
 fD.addEventListener('click', () => { const f = film; if (!f || !f.blob) return; saveFilm(filmFile()); fN.textContent = 'saved to your downloads'; fN.className = 'on'; track('share_done', { target: 'save_button' }); }); /* the share sheet has no save on most phones, so the mp4 itself is one tap away beside it */
 fS.addEventListener('click', () => {
