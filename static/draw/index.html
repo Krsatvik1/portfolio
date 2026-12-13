@@ -1011,15 +1011,19 @@ function drawStart() {
   g.restore();
 }
 function goStart() { if (started) return; started = true; startAt = performance.now(); startDown = null; last = performance.now(); cv.className = ''; track('start'); try { dispatchEvent(new Event('drawalong:start')); } catch (_) {} } /* a press, so sound may begin from here */
-/* how far the paper has come since start, top middle, in metres and then kilometres: a house here is drawn about 25 px long and taken as 10 m, so 2.5 px are a metre. Put on after the film has taken its frame, so it is never in a film */
+/* how far the paper has come since start, top middle, in metres and then kilometres: a house here is drawn about 25 px long and taken as 10 m, so 2.5 px are a metre. On the screen it is put on after the film has taken its frame; the film gets its own copy, drawn to the film's size (recDraw) */
 const PXM = 2.5;
 function distText(unit) { const m = Math.max(0, scroll) / PXM; if (unit === 'm') return `${(Math.floor(m / 10) * 10).toLocaleString('en')} m`; /* metres all the way, for the reel recorder, so the number keeps climbing */ return m < 1000 ? `${Math.floor(m / 10) * 10} m` : `${(Math.floor(m / 100) / 10).toFixed(1)} km`; }
 function drawDist(at, unit) { /* at: a fixed top in css px, for the reel recorder (clear of Instagram's own top bar) */
-  if (!started) return; const g = cx, a = clamp((performance.now() - startAt) / 600, 0, 1), txt = distText(unit), top = at ?? ((document.getElementById('sat').offsetHeight || 0) + 22);
-  g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalAlpha = .46 * a; g.fillStyle = PAL.ink; g.font = '500 12px ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-  let dw = 0; for (let d = 0; d < 10; d++) dw = Math.max(dw, g.measureText(String(d)).width); const tr = .3; /* figures on even steps, so the number does not shiver as it counts; a little air between them at this size */
-  const ws = [...txt].map(c => (/\d/.test(c) ? dw : g.measureText(c).width) + tr); let x = PX + W / 2 - (ws.reduce((p, q) => p + q, 0) - tr) / 2;
-  g.shadowColor = 'rgba(246,242,232,.9)'; g.shadowBlur = 3 * DPR; /* a paper halo, so the number holds over trees and water */
+  if (!started) return; const g = cx, top = at ?? ((document.getElementById('sat').offsetHeight || 0) + 22);
+  g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0); distPaint(g, PX + W / 2, top, 12, clamp((performance.now() - startAt) / 600, 0, 1), unit, 3 * DPR); g.restore();
+}
+/* the number itself, centred on mid with its foot at top, fs px high: on the screen, and into every film frame */
+function distPaint(g, mid, top, fs, a, unit, blur) {
+  const txt = distText(unit); g.save(); g.globalAlpha = .46 * a; g.fillStyle = PAL.ink; g.font = `500 ${fs}px ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif`; if ('letterSpacing' in g) g.letterSpacing = '0px'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  let dw = 0; for (let d = 0; d < 10; d++) dw = Math.max(dw, g.measureText(String(d)).width); const tr = .3 * fs / 12; /* figures on even steps, so the number does not shiver as it counts; a little air between them at this size */
+  const ws = [...txt].map(c => (/\d/.test(c) ? dw : g.measureText(c).width) + tr); let x = mid - (ws.reduce((p, q) => p + q, 0) - tr) / 2;
+  g.shadowColor = 'rgba(246,242,232,.9)'; g.shadowBlur = blur; /* a paper halo, so the number holds over trees and water */
   [...txt].forEach((c, i) => { const cw = g.measureText(c).width; g.fillText(c, /\d/.test(c) ? x + (dw - cw) / 2 : x, top); x += ws[i]; });
   g.restore();
 }
@@ -1100,7 +1104,8 @@ function recOut(R, t, ch, meta) {
 /* the sheet as it is on the screen now, into the film */
 function recDraw() { const R = REC, sw = Math.min(R.sw, W), k = sw / R.w, sh = R.h * k, y = H - sh, x = PX + (W - sw) / 2, top = Math.max(0, -y);
   if (top) { rg.fillStyle = PAPER ? rg.createPattern(PAPER, 'repeat') || '#f6f2e8' : '#f6f2e8'; rg.fillRect(0, 0, R.w, top / k + 1); } /* a screen shorter than the film leaves bare paper at the top */
-  rg.drawImage(cv, x * DPR, (y + top) * DPR, sw * DPR, (sh - top) * DPR, 0, top / k, R.w, R.h - top / k); }
+  rg.drawImage(cv, x * DPR, (y + top) * DPR, sw * DPR, (sh - top) * DPR, 0, top / k, R.w, R.h - top / k);
+  const u = R.w / 432; rg.save(); rg.setTransform(1, 0, 0, 1, 0, 0); distPaint(rg, R.w / 2, Math.round(R.h * .0625), 12 * u, 1, undefined, 3 * u); rg.restore(); } /* the distance goes into the film too, top middle at the reel's own place and size, clear of Instagram's and X's top bars (the timer pill stays out) */
 function recFrame(dt) {
   const R = REC; if (!R || !R.ok || !filmGate()) return;
   R.clock += dt;
