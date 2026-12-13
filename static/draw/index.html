@@ -1209,8 +1209,8 @@ function saveFilm(file) { const a = document.createElement('a'), u = URL.createO
    X on iPhone blocks every way out a page can try (11 of 11 in a 2026 field test), so there it only says where X's own button is. ?iab=x (or ?iab) tries it in any browser */
 const UA = navigator.userAgent, ANDROID = /Android/i.test(UA),
   APP = /\bInstagram/i.test(UA) ? 'instagram' : /\bTwitter/i.test(UA) ? 'x' : /FBAN|FBAV|FB_IAB/i.test(UA) ? 'facebook' : ANDROID && /; wv\)/.test(UA) ? 'app' : Q.has('iab') ? (Q.get('iab') || 'instagram') : '',
-  IG = !!APP, HOP = !!APP && (ANDROID || APP === 'instagram'),
-  HOW = APP === 'x' ? (ANDROID ? 'tap ⋮ at the top, then open in browser' : 'tap the address bar at the bottom, then open in browser') : APP === 'instagram' ? 'tap ⋯ at the top, then open in external browser' : 'open the menu, then open in browser',
+  IG = !!APP, HOP = APP === 'instagram', /* only instagram hands off cleanly; x answers intent links with 'no apps can perform this action' */
+  HOW = APP === 'x' ? (ANDROID ? 'tap ⋮ at the bottom, then open in browser' : 'tap the address bar at the bottom, then open in browser') : APP === 'instagram' ? 'tap ⋯ at the top, then open in external browser' : 'open the menu, then open in browser',
   APPNAME = { instagram: 'instagram', x: 'x', facebook: 'facebook' }[APP] || 'this app',
   iabEl = document.getElementById('iab'), fO = document.getElementById('fo');
 let iabBusy = false, iabTried = false;

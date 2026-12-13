@@ -266,7 +266,7 @@ document.addEventListener('click', e => {
 (() => {
   const ua = navigator.userAgent, a = document.getElementById('draw-along'), q = new URLSearchParams(location.search), android = /Android/i.test(ua);
   const app = /\bInstagram/i.test(ua) ? 'instagram' : /\bTwitter/i.test(ua) ? 'x' : /FBAN|FBAV|FB_IAB/i.test(ua) ? 'facebook' : android && /; wv\)/.test(ua) ? 'app' : q.has('iab') ? (q.get('iab') || 'instagram') : '';
-  if (!a || !app || !(android || app === 'instagram')) return;
+  if (!a || app !== 'instagram') return; /* x and other app browsers error on intent links: plain link there */
   const url = 'https://' + (location.host || 'krsatvik.xyz') + '/draw?utm_source=' + app + '&utm_medium=hop&utm_campaign=bio_tile';
   a.href = android ? 'intent://' + url.slice(8) + '#Intent;scheme=https;end' : 'instagram://extbrowser/?url=' + encodeURIComponent(url);
   a.addEventListener('click', () => {
