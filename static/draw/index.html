@@ -1008,9 +1008,9 @@ function drawStart() {
 function goStart() { if (started) return; started = true; startAt = performance.now(); startDown = null; last = performance.now(); cv.className = ''; track('start'); try { dispatchEvent(new Event('drawalong:start')); } catch (_) {} } /* a press, so sound may begin from here */
 /* how far the paper has come since start, top middle, in metres and then kilometres: a house here is drawn about 25 px long and taken as 10 m, so 2.5 px are a metre. Put on after the film has taken its frame, so it is never in a film */
 const PXM = 2.5;
-function distText() { const m = Math.max(0, scroll) / PXM; return m < 1000 ? `${Math.floor(m / 10) * 10} m` : `${(Math.floor(m / 100) / 10).toFixed(1)} km`; }
-function drawDist(at) { /* at: a fixed top in css px, for the reel recorder (clear of Instagram's own top bar) */
-  if (!started) return; const g = cx, a = clamp((performance.now() - startAt) / 600, 0, 1), txt = distText(), top = at ?? ((document.getElementById('sat').offsetHeight || 0) + 22);
+function distText(unit) { const m = Math.max(0, scroll) / PXM; if (unit === 'm') return `${(Math.floor(m / 10) * 10).toLocaleString('en')} m`; /* metres all the way, for the reel recorder, so the number keeps climbing */ return m < 1000 ? `${Math.floor(m / 10) * 10} m` : `${(Math.floor(m / 100) / 10).toFixed(1)} km`; }
+function drawDist(at, unit) { /* at: a fixed top in css px, for the reel recorder (clear of Instagram's own top bar) */
+  if (!started) return; const g = cx, a = clamp((performance.now() - startAt) / 600, 0, 1), txt = distText(unit), top = at ?? ((document.getElementById('sat').offsetHeight || 0) + 22);
   g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalAlpha = .46 * a; g.fillStyle = PAL.ink; g.font = '500 12px ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   let dw = 0; for (let d = 0; d < 10; d++) dw = Math.max(dw, g.measureText(String(d)).width); const tr = .3; /* figures on even steps, so the number does not shiver as it counts; a little air between them at this size */
   const ws = [...txt].map(c => (/\d/.test(c) ? dw : g.measureText(c).width) + tr); let x = PX + W / 2 - (ws.reduce((p, q) => p + q, 0) - tr) / 2;
@@ -1048,7 +1048,7 @@ function drawPots() {
 }
 /* ---------- the two buttons beside the paints, and the film ---------- */
 /* the film is the sheet as it was played, from the first screen that has colour on it to the press: the tools at work, the one that is chosen, what you drew with it. It is made as the play goes, already video, so there is nothing to wait for when it is asked for. Up to half a minute of play it runs at the speed it was played; a longer play is the whole of it run faster, twice, four times, eight and so on, so the film is never longer than half a minute. Nothing is kept until the first blank screen has gone by, so it never opens on empty paper */
-const FILM_MAX = 30, FILM_MIN = 4, FILM_FPS = 30, FILM_TIERS = 7, MR_MAX = 20, rec = document.createElement('canvas'), rg = rec.getContext('2d');
+const FILM_MAX = 140, FILM_MIN = 4, FILM_FPS = 30, FILM_TIERS = 7, MR_MAX = 140, /* the longest film: 2 min 20 s, the most X takes (Instagram takes 3 min), so a play up to that long is shared as it was played, and only a longer one is run faster to fit */ rec = document.createElement('canvas'), rg = rec.getContext('2d');
 let REC = null;
 function reseed(n) { SEED = n === undefined ? (Math.random() * 1e9) | 0 : n; PAPER = makePaper(); GRAIN = makeGrain(); TEXDPR = 0; sid = 1; KCACHE.clear(); STAMPS.clear(); for (const k in MASK) delete MASK[k]; reset(); } /* everything that was made from the old seed is made again, so a reset is the same as opening the page afresh */
 const filmGate = () => scroll > H - FIRST + 110; /* the bare first screen has gone and the next is well under way */
@@ -1068,12 +1068,12 @@ const recWin = () => { const xs = [...pots, ...btns].flatMap(q => [q.x - q.r, q.
 function recInit() {
   if (REC) { recClear(); for (const t of REC.tiers) tierEnd(t); if (REC.stream) for (const t of REC.stream.getTracks()) t.stop(); }
   const [w, h] = recSize(); rec.width = w; rec.height = h; /* the lower part of the screen, 9 by 16 on a phone: the strip at the top where the paper is still bare is left out */
-  const R = REC = { w, h, sw: recWin(), mode: '', ok: false, tiers: [], clock: 0, last: -1, mrs: [], mime: null, stream: null, pre: 16.7, gov: 0, gt: 0, gs: 0, gn: 0, shed: 0 };
+  const R = REC = { w, h, sw: recWin(), mode: '', ok: false, tiers: [], clock: 0, last: -1, mrs: [], mime: null, stream: null, pre: 16.7, gov: -1, gt: 0, gs: 0, gn: 0, shed: 0 };
   if (Q.get('film') === 'off') return; /* no film at all, to see what the film costs */
   if (!window.VideoEncoder || !window.VideoFrame || Q.get('film') === 'mr') { recPlain(R); return; }
   (async () => {
     for (const codec of ['avc1.42E028', 'avc1.4D0028', 'avc1.640028']) { /* the plainest kind first: every frame in the order it was drawn */
-      const cfg = { codec, width: w, height: h, bitrate: 6e6, framerate: FILM_FPS, avc: { format: 'avc' } };
+      const cfg = { codec, width: w, height: h, bitrate: 4e6, framerate: FILM_FPS, avc: { format: 'avc' } };
       try { const q = await VideoEncoder.isConfigSupported(cfg); if (REC !== R) return; if (!q.supported) continue; } catch (_) { continue; }
       for (let k = 0; k < FILM_TIERS; k++) { const t = { k, div: 1 << k, enc: null, ok: true, hold: false, gops: [], desc: null, cs: null, last: -1, n: 0 };
         try { t.enc = new VideoEncoder({ output: (ch, meta) => recOut(R, t, ch, meta), error: () => { tierEnd(t); if (REC === R && !R.tiers.some(q => q.ok)) recPlain(R); } }); t.enc.configure(cfg); R.tiers.push(t); } catch (_) { tierEnd(t); break; } } /* a phone that will not give so many coders gets as many as it will */
@@ -1100,13 +1100,13 @@ function recFrame(dt) {
   const R = REC; if (!R || !R.ok || !filmGate()) return;
   R.clock += dt;
   if (R.mode === 'mr') { const L = R.mrs; if (R.clock - R.last < 1 / FILM_FPS - .004) return; R.last = R.clock; recDraw();
-    if (!L.length || R.clock - L[L.length - 1].t0 >= MR_MAX / 2) try { const m = { t0: R.clock, chunks: [], dead: false, mr: new MediaRecorder(R.stream, { mimeType: R.mime, videoBitsPerSecond: 6e6 }) };
+    if (!L.length || R.clock - L[L.length - 1].t0 >= MR_MAX / 2) try { const m = { t0: R.clock, chunks: [], dead: false, mr: new MediaRecorder(R.stream, { mimeType: R.mime, videoBitsPerSecond: 4e6 }) };
       m.mr.ondataavailable = e => { if (!m.dead && e.data && e.data.size) m.chunks.push(e.data); }; m.mr.start(); L.push(m); if (L.length > 2) mrDrop(L.shift()); } catch (_) { R.ok = false; }
     return; }
   let base = null, busy = false;
   for (const t of R.tiers) { const per = t.div / FILM_FPS, first = t.k === 0; /* each coder at its own pace, on its own clock: the play's clock divided by its speed */
     if (!t.ok || R.clock - t.last < per - .004) continue;
-    if (first ? t.enc.encodeQueueSize > 3 : busy || t.enc.encodeQueueSize > 1) { busy = busy || first; continue; } /* the film as played comes first: it may run a few frames behind, and while it is behind the faster ones wait their turn. A short play is shared as it was, every frame */
+    if (first ? t.enc.encodeQueueSize > 10 : busy || t.enc.encodeQueueSize > 1) { busy = busy || first; continue; } /* the film as played comes first: it may run a few frames behind, and while it is behind the faster ones wait their turn. A short play is shared as it was, every frame */
     if (first && t.enc.encodeQueueSize > 1) busy = true;
     t.last = t.last < 0 || R.clock - t.last > per * 1.5 ? R.clock : t.last + per;
     let vf = null;
@@ -1114,7 +1114,7 @@ function recFrame(dt) {
     if (vf) vf.close(); }
   if (base) base.close();
 }
-/* the film is not to slow the play. The pace of the frames is noted while nothing is being filmed (before the first screen has gone by); if it drops once filming begins, the busiest coder is closed, and the next if that was not enough, two at most. The film is then made from a coder that took frames less often: the same length and speed, fewer frames a second. After a quarter of a minute without trouble the watch ends */
+/* no longer used (gov starts at -1): closing a coder to spare a slow phone made the film run faster than it was played, and the film is to be as played. The coder that takes every frame may instead run up to ten frames behind and catch up; the film takes longer to make, not less care. What follows is how it was: the pace of the frames is noted while nothing is being filmed (before the first screen has gone by); if it drops once filming begins, the busiest coder is closed, and the next if that was not enough, two at most. The film is then made from a coder that took frames less often: the same length and speed, fewer frames a second. After a quarter of a minute without trouble the watch ends */
 function recGovern(gap) {
   const R = REC; if (!R || R.mode !== 'wc' || !R.ok || R.gov < 0 || gap > 250) return; /* a tab that was away is not the film's doing */
   if (!filmGate()) { R.pre += (gap - R.pre) / 200; return; }
