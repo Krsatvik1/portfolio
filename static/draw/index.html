@@ -17,7 +17,7 @@ canvas.over{cursor:pointer}canvas.sheet,canvas.held{cursor:crosshair}
 #fb{display:flex;align-items:center;justify-content:center;gap:26px;height:48px;flex:none}
 #fb button{all:unset;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 50% 52%,#f7f3ea 0 62%,transparent 63%),linear-gradient(135deg,#fdfaf3,#b9b2a3);box-shadow:3px 5px 8px rgba(0,0,0,.4);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #fb svg{width:22px;height:22px;fill:none;stroke:#26272c;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-#film.share .dn,#film.save .up,#film.save #fd{display:none}
+#fs{display:none!important} /* the film screen is close and download only (his call, 13 Dec); share stays in code, unused */
 #fn{margin:-8px 0 0;height:16px;flex:none;font:500 13px/16px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.01em;color:#e9e2d4;opacity:0;transition:opacity .25s}
 #fn.on{opacity:.8}
 #iab{position:fixed;left:24px;right:24px;top:calc(45% + 86px);z-index:1;text-align:center;font:500 13px/18px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.01em;color:rgba(38,39,44,.62);transition:opacity .3s}
@@ -1050,17 +1050,17 @@ function drawPots() {
       const R0 = 6, a0 = -3.45, a1 = -8.48, bx = R0 * Math.cos(a1), by = R0 * Math.sin(a1), nx = Math.cos(a1), ny = Math.sin(a1), t = a1 - 1.5708, ux = Math.cos(t) * .955 - nx * .296, uy = Math.sin(t) * .955 - ny * .296;
       g.strokeStyle = g.fillStyle = '#424346'; g.rotate(bump * 3); g.arc(0, 0, R0, a0, a1, true); g.stroke();
       g.beginPath(); g.moveTo(bx + ux * 4.5, by + uy * 4.5); g.lineTo(bx + nx * 3.3, by + ny * 3.3); g.lineTo(bx - nx * 3.3, by - ny * 3.3); g.closePath(); g.lineWidth = .9; g.fill(); }
-    else { g.moveTo(0, 2.6); g.lineTo(0, -6.6); g.moveTo(-3.5, -3.2); g.lineTo(0, -6.8); g.lineTo(3.5, -3.2); g.moveTo(-5.6, 1.6); g.lineTo(-5.6, 6.4); g.lineTo(5.6, 6.4); g.lineTo(5.6, 1.6); }
+    else { g.moveTo(0, -6.6); g.lineTo(0, 2.4); g.moveTo(-3.5, -1.0); g.lineTo(0, 2.6); g.lineTo(3.5, -1.0); g.moveTo(-5.6, 1.6); g.lineTo(-5.6, 6.4); g.lineTo(5.6, 6.4); g.lineTo(5.6, 1.6); } /* save: an arrow down into a tray (he read the arrow going up as share, 13 Dec) */
     g.stroke(); g.restore();
   }
   g.restore();
 }
 /* ---------- the two buttons beside the paints, and the film ---------- */
 /* the film is the sheet as it was played, from the first screen that has colour on it to the press: the tools at work, the one that is chosen, what you drew with it. It is made as the play goes, already video, so there is nothing to wait for when it is asked for. Up to half a minute of play it runs at the speed it was played; a longer play is the whole of it run faster, twice, four times, eight and so on, so the film is never longer than half a minute. Nothing is kept until the first blank screen has gone by, so it never opens on empty paper */
-const FILM_MAX = 140, FILM_MIN = 4, FILM_FPS = 30, FILM_TIERS = 7, MR_MAX = 140, /* the longest film: 2 min 20 s, the most X takes (Instagram takes 3 min), so a play up to that long is shared as it was played, and only a longer one is run faster to fit */ rec = document.createElement('canvas'), rg = rec.getContext('2d');
+const FILM_MAX = 140, FILM_MIN = 1, FILM_FPS = 30, FILM_TIERS = 7, MR_MAX = 140, /* the longest film: 2 min 20 s, the most X takes (Instagram takes 3 min), so a play up to that long is shared as it was played, and only a longer one is run faster to fit */ rec = document.createElement('canvas'), rg = rec.getContext('2d');
 let REC = null;
 function reseed(n) { SEED = n === undefined ? (Math.random() * 1e9) | 0 : n; PAPER = makePaper(); GRAIN = makeGrain(); TEXDPR = 0; sid = 1; KCACHE.clear(); STAMPS.clear(); for (const k in MASK) delete MASK[k]; reset(); } /* everything that was made from the old seed is made again, so a reset is the same as opening the page afresh */
-const filmGate = () => scroll > H - FIRST + 110; /* the bare first screen has gone and the next is well under way */
+const filmGate = () => started; /* the film runs from the press of start, bare paper and all: the button is never held back (his call, 13 Dec; it used to wait about 25 s for the first screen to fill) */
 function filmMime() {
   if (!window.MediaRecorder || !rec.captureStream) return null;
   for (const m of ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.42E01F', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']) if (MediaRecorder.isTypeSupported(m)) return m;
