@@ -59,7 +59,7 @@
     <div
       class="flex-col p-[5dvi] py-[10dvi] lg:p-[2dvi] justify-center gap-[4dvi] lg:gap-[1.5dvi] flex col-span-2 lg:col-span-3"
     >
-      <div class="text-cap_sm lg:text-cap_lg font-bold uppercase">Website / Booking / Office App / Site Live</div>
+      <div class="text-cap_sm lg:text-cap_lg font-bold uppercase">Website / Booking / Office App</div>
       <div class="text-h1_sm lg:text-h1_lg font-['ringold-sans']">BeanWise: A Coffee School Ready to Sell Its Own Seats</div>
       <p class="text-base_sm lg:text-base_lg lg:max-w-[34dvi]">
         BeanWise runs small coffee classes in its own lab in Bengaluru. I designed and built their course site, which
@@ -69,14 +69,7 @@
     </div>
     <div class="h-full flex flex-col justify-end col-span-2 lg:col-span-1">
       <Title label="Team" text_size="h2" sm_col_span="2" lg_col_span="1" height="h-[15dvi] lg:h-[5dvi]" marginT={true} />
-      <Body
-        label="Solo design and build. Brand by Orange & Teal."
-        sm_col_span="2"
-        lg_col_span="1"
-        text_col="col-span-1"
-        height="h-auto lg:h-[5dvi]"
-        align="content-center"
-      />
+      <Body label="Solo design and build" sm_col_span="2" lg_col_span="1" text_col="col-span-1" height="h-[15dvi] lg:h-[5dvi]" />
       <a
         href="https://beanwiseacademy.com"
         target="_blank"
@@ -112,7 +105,7 @@
 <Body
   label="Recordings of the booking side as built, with sample people. It opens to the public once BeanWise's payment account is live."
   sm_col_span="4"
-  lg_col_span="3"
+  lg_col_span="4"
   text_col="col-span-1"
   height="h-auto lg:h-[5dvi]"
   align="content-center"
@@ -248,7 +241,7 @@
 <div class="mt-[15dvi] lg:mt-[5dvi] flex col-start-1 w-fit lg:w-full">
   <IconBox><svelte:component this={font} /></IconBox>
 </div>
-<div class="{borderAll} col-span-4 lg:col-span-2 lg:col-start-1 bg-[#F1F1F1] flex items-center justify-center lg:h-[36dvi]">
+<div class="{borderAll} col-span-4 lg:col-span-2 lg:col-start-1 bg-[#F1F1F1] flex items-center justify-center p-[5dvi] lg:p-0 lg:h-[36dvi]">
   <img
     class="block w-full h-auto lg:w-auto lg:h-full"
     src="/beanwise/type.webp"
@@ -307,7 +300,7 @@
 />
 
 <!-- they book -->
-<div class="mt-[30dvi] lg:mt-[15dvi] flex col-start-1 w-fit lg:w-full">
+<div class="mt-[15dvi] lg:mt-[5dvi] flex col-start-1 w-fit lg:w-full">
   <IconBox><svelte:component this={user} /></IconBox>
 </div>
 <Title
@@ -319,7 +312,7 @@
   overide="lg:col-start-1"
 />
 <Body
-  label="Someone unsure answers five questions and gets the course that fits, with its next date and the seats left. Then an email, a four-digit code, who's coming, payment, and the ticket."
+  label="Someone unsure answers five questions and gets the course that fits, with its next date and the seats left. Then an email, a code, who's coming, payment, and the ticket."
   sm_col_span="4"
   lg_col_span="3"
   text_col="col-span-1"
@@ -375,7 +368,7 @@
 </div>
 
 <!-- the office -->
-<div class="mt-[30dvi] lg:mt-[15dvi] flex col-start-1 w-fit lg:w-full">
+<div class="mt-[15dvi] lg:mt-[5dvi] flex col-start-1 w-fit lg:w-full">
   <IconBox><svelte:component this={building} /></IconBox>
 </div>
 <Title

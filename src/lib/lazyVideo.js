@@ -14,7 +14,7 @@ export function lazyVideo(v) {
         } else if (!el.paused) el.pause();
       }
     },
-    { threshold: 0.35 }
+    { threshold: 0.35, rootMargin: "0px 0px -12% 0px" } // starts once properly in view, not at the very edge
   );
   io.observe(v);
   return { destroy: () => io.unobserve(v) };

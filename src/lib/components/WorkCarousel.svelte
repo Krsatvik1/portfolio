@@ -102,7 +102,7 @@
         draggable="false"
         class="group shrink-0 w-[calc(100%-10dvi)] lg:w-[calc((100%-5dvi)/4)] flex flex-col bg-white"
       >
-        <div class="{borderAll} aspect-[4/3] {it.dark ? 'bg-stone-900' : 'bg-white'}">
+        <div class="{borderAll} aspect-video {it.dark ? 'bg-stone-900' : 'bg-white'}">
           <div class="absolute inset-0 overflow-hidden">
             {#if it.clip}
               <video
@@ -133,7 +133,10 @@
             <p class="text-cap_sm lg:text-cap_lg font-bold uppercase">{it.year}</p>
             <h3 class="font-['ringold-sans'] uppercase text-h2_sm lg:text-h2_lg pt-[1dvi] lg:pt-[0.3dvi]">{it.name}</h3>
             {#if it.line}<p class="text-base_sm lg:text-base_lg">{it.line}</p>{/if}
-            <p class="text-cap_sm lg:text-cap_lg font-bold uppercase">{it.tags}</p>
+            <!-- each tag stays whole, and a line never starts with the slash -->
+            <p class="text-cap_sm lg:text-cap_lg font-bold uppercase">
+              {#each it.tags.split(" / ") as t, j}<span class="whitespace-nowrap">{t}{j < it.tags.split(" / ").length - 1 ? " /" : ""}</span>{" "}{/each}
+            </p>
           </div>
           <div class="self-end lg:self-start">
             <IconBox overide="transition-colors duration-200 group-hover:bg-stone-900 group-hover:bg-opacity-100 group-hover:text-white">

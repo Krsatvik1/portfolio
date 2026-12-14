@@ -440,15 +440,15 @@
     <div class="h-full w-full overflow-hidden">
       <video
         class="object-cover object-left-top origin-top-left mx-auto transition-all duration-200 w-full"
-        playsinline
         muted
         loop
-        autoplay
-        preload="auto"
-      >
-        <source src={britinfotech} type="video/webm" />
-        Your browser does not support the video tag.
-      </video>
+        playsinline
+        preload="none"
+        poster="/work/home-britinfotech.webp"
+        data-src={britinfotech}
+        aria-hidden="true"
+        use:lazyVideo
+      ></video>
     </div>
   </div>
   <div>
@@ -543,15 +543,15 @@
     <div class="h-full w-full overflow-hidden">
       <video
         class="object-cover object-center origin-top-left mx-auto transition-all duration-200 h-full"
-        playsinline
         muted
         loop
-        autoplay
-        preload="auto"
-      >
-        <source src={massiveworks} type="video/webm" />
-        Your browser does not support the video tag.
-      </video>
+        playsinline
+        preload="none"
+        poster="/work/home-massive-works.webp"
+        data-src={massiveworks}
+        aria-hidden="true"
+        use:lazyVideo
+      ></video>
     </div>
   </div>
 </a>
@@ -572,15 +572,15 @@
     <div class="h-full w-full overflow-hidden bg-black">
       <video
         class="object-cover object-center origin-top-left mx-auto transition-all duration-200 h-full"
-        playsinline
         muted
         loop
-        autoplay
-        preload="auto"
-      >
-        <source src={parth} type="video/webm" />
-        Your browser does not support the video tag.
-      </video>
+        playsinline
+        preload="none"
+        poster="/work/home-parth.webp"
+        data-src={parth}
+        aria-hidden="true"
+        use:lazyVideo
+      ></video>
     </div>
   </div>
   <div>
@@ -674,15 +674,15 @@
     <div class="h-full w-full overflow-hidden">
       <video
         class="object-cover object-top-left origin-top-left mx-auto transition-all duration-200 h-[34dvi]"
-        playsinline
         muted
         loop
-        autoplay
-        preload="auto"
-      >
-        <source src={vr} type="video/webm" />
-        Your browser does not support the video tag.
-      </video>
+        playsinline
+        preload="none"
+        poster="/work/home-vr.webp"
+        data-src={vr}
+        aria-hidden="true"
+        use:lazyVideo
+      ></video>
     </div>
   </div>
 </a>
@@ -704,11 +704,18 @@
 >
   <div class="{borderAll} lg:h-[40dvi] h-[75dvi] bg-white">
     <div class="h-full w-full overflow-hidden">
-      <enhanced:img
-        class="object-cover origin-top-left mx-auto group-hover:scale-[1.1] transition-all duration-200 h-full"
-        src="$lib/images/creativecoding/cover.gif"
-        alt="Type System"
-      />
+      <!-- the publication's spreads, one every 1.5 s -->
+      <video
+        class="object-cover origin-top-left mx-auto group-hover:scale-[1.1] transition-all duration-200 h-full w-full"
+        muted
+        loop
+        playsinline
+        preload="none"
+        poster="/work/home-creative-coding.webp"
+        data-src="/work/home-creative-coding.mp4"
+        aria-label="Spreads from Creative Coding, a designer's guide"
+        use:lazyVideo
+      ></video>
     </div>
   </div>
   <div>
@@ -827,15 +834,15 @@
     <div class="h-full w-full overflow-hidden">
       <video
         class="object-cover object-center origin-top-left mx-auto transition-all duration-200 h-full"
-        playsinline
         muted
         loop
-        autoplay
-        preload="auto"
-      >
-        <source src={adConept} type="video/webm" />
-        Your browser does not support the video tag.
-      </video>
+        playsinline
+        preload="none"
+        poster="/work/home-noto.webp"
+        data-src={adConept}
+        aria-hidden="true"
+        use:lazyVideo
+      ></video>
     </div>
   </div>
   <div>

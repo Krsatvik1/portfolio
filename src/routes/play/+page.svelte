@@ -11,16 +11,20 @@
   let four = columns(items, 4);
   let two = columns(items, 2);
 
-  // Once laid out, the cards are measured and placed again by their real heights, so the columns end level.
+  // Once laid out, the cards are measured at their own height (columns not stretched for that moment) and shared
+  // again by those heights; the last card of each column then stretches so the bottoms meet.
   async function balance() {
     await tick();
     const wide = matchMedia("(min-width: 1024px)").matches;
     const root = document.querySelector(wide ? "[data-masonry='4']" : "[data-masonry='2']");
     if (!root) return;
+    root.style.alignItems = "start";
     const h = {};
     root.querySelectorAll("[data-id]").forEach((el) => (h[el.dataset.id] = el.offsetHeight));
-    if (wide) four = columns(items, 4, (it) => h[it.id]);
-    else two = columns(items, 2, (it) => h[it.id]);
+    const gap = parseFloat(getComputedStyle(root.firstElementChild).rowGap) || 0;
+    root.style.alignItems = "";
+    if (wide) four = columns(items, 4, (it) => h[it.id], gap);
+    else two = columns(items, 2, (it) => h[it.id], gap);
   }
   onMount(() => {
     balance();
@@ -46,7 +50,7 @@
 </svelte:head>
 
 <!-- the tab above already says Play, so the page opens on what's in it -->
-<Title label="Outside Client Work" text_size="h2" sm_col_span="2" lg_col_span="1" height="h-[20dvi] lg:h-[10dvi]" overide="mt-[15dvi] lg:mt-[5dvi]" />
+<Title label="Outside Client Work" text_size="h2" sm_col_span="2" lg_col_span="1" height="h-[30dvi] lg:h-[10dvi]" overide="mt-[15dvi] lg:mt-[5dvi]" />
 <Body
   label="Things I make for myself. Short films I post on Instagram and X, a toy you can draw with, and small Mac apps I use every day. Most start as a question about how an interface could feel."
   sm_col_span="2"
@@ -57,17 +61,17 @@
   overide="lg:mt-[5dvi]"
 />
 
-<div data-masonry="4" class="hidden lg:grid col-span-4 grid-cols-4 items-start mt-[5dvi]">
+<div data-masonry="4" class="hidden lg:grid col-span-4 grid-cols-4 mt-[5dvi]">
   {#each four as col}
     <div class="flex flex-col gap-[2dvi]">
-      {#each col as it (it.id)}<PlayCard {it} />{/each}
+      {#each col as it, k (it.id)}<PlayCard {it} last={k == col.length - 1} />{/each}
     </div>
   {/each}
 </div>
-<div data-masonry="2" class="grid lg:hidden col-span-2 grid-cols-2 items-start mt-[15dvi]">
+<div data-masonry="2" class="grid lg:hidden col-span-2 grid-cols-2 mt-[15dvi]">
   {#each two as col}
     <div class="flex flex-col gap-[6dvi]">
-      {#each col as it (it.id)}<PlayCard {it} />{/each}
+      {#each col as it, k (it.id)}<PlayCard {it} last={k == col.length - 1} />{/each}
     </div>
   {/each}
 </div>

@@ -8,6 +8,7 @@
   import { lazyVideo, soundOn } from "./play.js";
 
   export let it;
+  export let last = false; // the last card in its column grows its caption so the column ends level with the others
   const M = "/bio/media/";
   // a carousel post shows its last film, the one with every piece in it
   $: cover = it.cover || it.media[it.media.length - 1];
@@ -26,7 +27,7 @@
   }
 </script>
 
-<article class="flex flex-col min-w-0" data-id={it.id}>
+<article class="flex flex-col min-w-0 {last ? 'flex-1' : ''}" data-id={it.id}>
   {#if it.media.length > 1 || it.sound}
     <div class="flex justify-end">
       {#if it.media.length > 1}
@@ -74,12 +75,14 @@
     {/if}
     </div>
   </a>
-  <div class="{borderAll} bg-white px-[5dvi] py-[4dvi] lg:px-[2dvi] lg:py-[1.2dvi] space-y-[2dvi] lg:space-y-[0.5dvi]">
+  <div class="{borderAll} bg-white px-[5dvi] py-[4dvi] lg:px-[2dvi] lg:py-[1.2dvi] space-y-[2dvi] lg:space-y-[0.5dvi] {last ? 'flex-1' : ''}">
     <p class="text-cap_sm lg:text-cap_lg font-bold uppercase tabular-nums">{when[0]} {when[1]} {it.year || 2026}</p>
     <p class="text-base_sm lg:text-base_lg whitespace-pre-line">{it.cap}</p>
   </div>
+  <!-- the other links share one row; "try it" always gets a full-width bar of its own, so its label is never cut -->
+  {#each [it.links.filter(([l]) => l != "try it"), it.links.filter(([l]) => l == "try it")].filter((r) => r.length) as row}
   <div class="flex">
-    {#each it.links as [label, url]}
+    {#each row as [label, url]}
       <a
         href={url}
         target={own(url) ? undefined : "_blank"}
@@ -98,4 +101,5 @@
       </a>
     {/each}
   </div>
+  {/each}
 </article>

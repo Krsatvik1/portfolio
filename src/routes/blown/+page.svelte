@@ -55,19 +55,61 @@
     { id: "a6", name: "Magazine Collector" },
     { id: "a7", name: "The Monolith" },
   ];
-  // A direction's window scrolls its page top to bottom and back, like a visitor would, only while it's on screen.
-  // --end is how far the page has to travel; each window starts at a different point so they don't move in step.
-  function pageScroll(box, i) {
-    const img = box.querySelector("img");
-    const set = () => box.style.setProperty("--end", `${Math.min(0, box.clientHeight - img.offsetHeight)}px`);
-    // the travel is set again whenever the window or the page image changes size (the image may load before or after this runs)
-    const ro = new ResizeObserver(set);
-    ro.observe(box);
-    ro.observe(img);
-    box.style.setProperty("--delay", `${-i * 3.1}s`);
-    const io = new IntersectionObserver(([e]) => box.classList.toggle("is-on", e.isIntersecting), { threshold: 0.2 });
-    io.observe(box);
-    return { destroy: () => (ro.disconnect(), io.disconnect()) };
+  // The five directions take turns: one window scrolls down its whole home page and back up while the others hold
+  // at their top, chosen first. Speed comes from each page's length, about a window height a second at the fastest.
+  // Built with measured pixels (no CSS variables), so a page image that lands late can't leave a window frozen.
+  function pageTour(grid) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const wins = [...grid.querySelectorAll("[data-window]")];
+    const imgs = wins.map((w) => w.querySelector("img"));
+    const ease = "cubic-bezier(0.45, 0, 0.55, 1)";
+    let anims = [];
+    let on = false;
+    let last = "";
+    const build = () => {
+      if (imgs.some((im) => !im.complete || !im.offsetHeight)) return;
+      const ends = wins.map((w, i) => Math.min(0, w.clientHeight - imgs[i].offsetHeight));
+      const key = ends.join();
+      if (key == last) return;
+      last = key;
+      const legs = wins.map((w, i) => Math.max(2, -ends[i] / w.clientHeight / 0.65)); // seconds down, and back up
+      const hold = 1.2;
+      const rest = 0.8;
+      const T = legs.reduce((a, d) => a + 2 * d + hold + rest, 0);
+      const p = anims[0] ? (anims[0].currentTime % (anims[0].effect.getTiming().duration || 1)) / anims[0].effect.getTiming().duration : 0;
+      anims.forEach((a) => a.cancel());
+      let t = 0;
+      anims = imgs.map((im, i) => {
+        const d = legs[i];
+        const y = (v) => ({ transform: `translateY(${v}px)` });
+        const k = [
+          { ...y(0), offset: 0 },
+          { ...y(0), offset: t / T, easing: ease },
+          { ...y(ends[i]), offset: (t + d) / T },
+          { ...y(ends[i]), offset: (t + d + hold) / T, easing: ease },
+          { ...y(0), offset: (t + 2 * d + hold) / T },
+          { ...y(0), offset: 1 },
+        ];
+        t += 2 * d + hold + rest;
+        const a = im.animate(k, { duration: T * 1000, iterations: Infinity });
+        a.currentTime = p * T * 1000;
+        if (!on) a.pause();
+        return a;
+      });
+    };
+    const ro = new ResizeObserver(build);
+    wins.forEach((w) => ro.observe(w));
+    imgs.forEach((im) => (ro.observe(im), im.addEventListener("load", build)));
+    const io = new IntersectionObserver(
+      ([e]) => {
+        on = e.isIntersecting;
+        anims.forEach((a) => (on ? a.play() : a.pause()));
+      },
+      { threshold: 0.15 }
+    );
+    io.observe(grid);
+    build();
+    return { destroy: () => (ro.disconnect(), io.disconnect(), anims.forEach((a) => a.cancel())) };
   }
   const stack = ["Next.js", "TypeScript", "Tailwind CSS", "Framer Motion", "GSAP", "Payload CMS", "Postgres", "GA4"];
 </script>
@@ -327,11 +369,11 @@
   align="content-center"
   overide="lg:mt-[5dvi]"
 />
-<!-- each direction scrolls through its whole home page, slowly, while it is on screen -->
-<div class="col-span-4 grid grid-cols-2 lg:grid-cols-4">
+<!-- each direction scrolls through its whole home page in turn, while the block is on screen -->
+<div class="col-span-4 grid grid-cols-2 lg:grid-cols-4" use:pageTour>
   {#each directions as d, i}
     <div class="{borderAll} bg-[#050505] {i === 0 ? 'col-span-2 lg:row-span-2' : 'col-span-1'} flex flex-col">
-      <div class="relative overflow-hidden {i === 0 ? 'aspect-[16/10] lg:aspect-auto lg:flex-1 lg:min-h-0' : 'aspect-[16/10]'}" use:pageScroll={i}>
+      <div class="relative overflow-hidden {i === 0 ? 'aspect-[16/10] lg:aspect-auto lg:flex-1 lg:min-h-0' : 'aspect-[16/10]'}" data-window>
         <img
           class="dir-page absolute left-0 top-0 block w-full h-auto max-w-none"
           src="/blown/direction-{d.id}-page.webp"
@@ -484,19 +526,7 @@
 
 <style>
   .dir-page {
-    animation: dir-scroll 16s cubic-bezier(0.45, 0, 0.55, 1) var(--delay, 0s) infinite paused;
     will-change: transform;
-  }
-  :global(.is-on) > .dir-page {
-    animation-play-state: running;
-  }
-  @keyframes dir-scroll {
-    0%, 10% { transform: translateY(0); }
-    62%, 72% { transform: translateY(var(--end, 0px)); }
-    100% { transform: translateY(0); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .dir-page { animation: none; }
   }
   .specimen {
     font-size: 11dvi;
