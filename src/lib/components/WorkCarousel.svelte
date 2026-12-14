@@ -138,7 +138,7 @@
               {#each it.tags.split(" / ") as t, j}<span class="whitespace-nowrap">{t}{j < it.tags.split(" / ").length - 1 ? " /" : ""}</span>{" "}{/each}
             </p>
           </div>
-          <div class="self-end lg:self-start">
+          <div class="self-end lg:self-start lg:-ml-[1px]">
             <IconBox overide="transition-colors duration-200 group-hover:bg-stone-900 group-hover:bg-opacity-100 group-hover:text-white">
               <p class="text-h2_sm lg:text-h2_lg font-['ringold-sans'] leading-[1] mt-[1.6dvi] lg:mt-[0.4dvi] text-center tabular-nums">{i + 1}</p>
             </IconBox>

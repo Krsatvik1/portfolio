@@ -71,7 +71,7 @@
         engage users and promote learning.
       </p>
     </div>
-    <div class="h-full flex flex-col justify-end col-span-2 lg:col-span-1">
+    <div class="h-full flex flex-col justify-end col-span-2 lg:col-span-1 -ml-[1px] lg:ml-0">
       <Title
         label="Teamates"
         text_size="h2"
@@ -437,7 +437,7 @@
   class="{borderAll} col-span-4 lg:col-span-4 flex-col justify-start items-start gap-[4dvi] lg:gap-[1.5dvi] inline-flex lg:h-[30dvi] h-[60dvi] w-full"
 >
   <iframe
-    style="border: 1px solid rgba(0, 0, 0, 0.1);"
+    style="border: 0;"
     width="100%"
     height="100%"
     src="https://embed.figma.com/board/pmh1QBbHlHdnHjtav0vVYg/Onboarding?node-id=0-1&embed-host=share"
@@ -469,7 +469,7 @@
   class="{borderAll} col-span-4 lg:col-span-4 flex-col justify-start items-start gap-[4dvi] lg:gap-[1.5dvi] inline-flex lg:h-[30dvi] h-[60dvi] w-full"
 >
   <iframe
-    style="border: 1px solid rgba(0, 0, 0, 0.1);"
+    style="border: 0;"
     width="100%"
     height="100%"
     src="https://embed.figma.com/board/hIrcIeT8r7jM06GJZv4K2K/Portfolio_Watchlist?node-id=0-1&embed-host=share"
@@ -501,7 +501,7 @@
   class="{borderAll} col-span-4 lg:col-span-4 flex-col justify-start items-start gap-[4dvi] lg:gap-[1.5dvi] inline-flex lg:h-[30dvi] h-[60dvi] w-full"
 >
   <iframe
-    style="border: 1px solid rgba(0, 0, 0, 0.1);"
+    style="border: 0;"
     width="100%"
     height="100%"
     src="https://embed.figma.com/board/hIrcIeT8r7jM06GJZv4K2K/Portfolio_Watchlist?node-id=0-1&embed-host=share"
@@ -533,7 +533,7 @@
   class="{borderAll} col-span-4 lg:col-span-4 flex-col justify-start items-start gap-[4dvi] lg:gap-[1.5dvi] inline-flex lg:h-[30dvi] h-[60dvi] w-full"
 >
   <iframe
-    style="border: 1px solid rgba(0, 0, 0, 0.1);"
+    style="border: 0;"
     width="100%"
     height="100%"
     src="https://embed.figma.com/board/5nnV6QoGjOaRD48lVgL9N7/Discovery?node-id=0-1&embed-host=share"
@@ -657,7 +657,7 @@
       autoplay
       muted
       loop
-      class="mx-auto h-full overflow-hidden border-white border-2"
+      class="mx-auto h-full overflow-hidden border-white border-2 [clip-path:inset(0_0_3px_0)]"
     >
       <source src={onboarding} type="video/webm" />
       Your browser does not support the video tag.
@@ -736,7 +736,7 @@
       autoplay
       muted
       loop
-      class="mx-auto h-full overflow-hidden border-white border-2"
+      class="mx-auto h-full overflow-hidden border-white border-2 [clip-path:inset(0_0_3px_0)]"
     >
       <source src={portfolio} type="video/webm" />
       Your browser does not support the video tag.
@@ -800,7 +800,7 @@
       autoplay
       muted
       loop
-      class="mx-auto h-full overflow-hidden border-white border-2"
+      class="mx-auto h-full overflow-hidden border-white border-2 [clip-path:inset(0_0_3px_0)]"
     >
       <source src={discover} type="video/webm" />
       Your browser does not support the video tag.
@@ -868,7 +868,7 @@
         autoplay
         muted
         loop
-        class="mx-auto h-full overflow-hidden border-white border-2"
+        class="mx-auto h-full overflow-hidden border-white border-2 [clip-path:inset(0_0_3px_0)]"
       >
         <source src={auth} type="video/webm" />
         Your browser does not support the video tag.
@@ -896,7 +896,7 @@
         autoplay
         muted
         loop
-        class="mx-auto h-full overflow-hidden border-white border-2"
+        class="mx-auto h-full overflow-hidden border-white border-2 [clip-path:inset(0_0_3px_0)]"
       >
         <source src={reward} type="video/webm" />
         Your browser does not support the video tag.

@@ -43,7 +43,7 @@
       <h1 class="text-h1_sm lg:text-h1_lg font-['ringold-sans']">{c.title}</h1>
       <p class="text-base_sm lg:text-base_lg lg:max-w-[34dvi]">{c.intro}</p>
     </div>
-    <div class="h-full flex flex-col justify-end col-span-2 lg:col-span-1">
+    <div class="h-full flex flex-col justify-end col-span-2 lg:col-span-1 -ml-[1px] lg:ml-0">
       <Title label="Role" text_size="h2" sm_col_span="2" lg_col_span="1" height="h-[15dvi] lg:h-[5dvi]" marginT={true} />
       <Body label={c.role} sm_col_span="2" lg_col_span="1" text_col="col-span-1" height="h-auto lg:min-h-[5dvi]" />
       {#if c.link}

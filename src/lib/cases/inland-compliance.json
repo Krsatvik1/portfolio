@@ -174,7 +174,7 @@
      "w": 1170,
      "h": 930,
      "alt": "Approved: every step ticked",
-     "span": "col-span-2 lg:col-span-1"
+     "span": "col-span-4 lg:col-span-1"
     }
    ]
   },
@@ -187,7 +187,7 @@
      "w": 714,
      "h": 376,
      "alt": "The month's record: due date, approved, plant and how often it repeats",
-     "span": "col-span-2 lg:col-span-1"
+     "span": "col-span-4 lg:col-span-1"
     },
     {
      "f": "23-record-steps-zoom",
@@ -205,8 +205,8 @@
     },
     {
      "f": "25-due-dates",
-     "w": 720,
-     "h": 523,
+     "w": 760,
+     "h": 512,
      "alt": "The due dates: this month approved, the next one already open",
      "span": "col-span-2 lg:col-span-1"
     }

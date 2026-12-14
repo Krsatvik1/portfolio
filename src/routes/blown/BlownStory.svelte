@@ -596,6 +596,7 @@
           {#each steps as s, i}
             <li hidden={!shown.includes(i)}>
               <button type="button" class="{borderAll} bs-step" aria-label={s.label} data-i={i}>
+                {#if playing}<span class="bs-fill" aria-hidden="true"></span>{/if}
                 <span class="bs-n font-['ringold-sans']">{listed.indexOf(s) + 1}</span>
                 <span class="bs-label text-cap_sm lg:text-cap_lg font-bold uppercase">{s.label}</span>
               </button>
@@ -1278,7 +1279,6 @@
     flex: none;
     height: min(136dvi, calc(100svh - 30dvi - 13dvi - 4dvi));
     min-height: 105dvi;
-    border-top: 0;
   }
   .bs--play .bs-stage {
     width: min(calc(100cqw - 8dvi), calc((100cqh - 5dvi) * 0.479));
@@ -1298,7 +1298,6 @@
   }
   .bs--play .bs-step {
     position: relative;
-    overflow: hidden;
     height: 13dvi;
     justify-content: flex-start;
     gap: 2.4dvi;
@@ -1308,8 +1307,8 @@
     background: rgba(255, 255, 255, 0.7);
     color: var(--ink);
   }
-  .bs--play .bs-step::before {
-    content: "";
+  /* the fill is its own layer inside the step, so the step keeps its hairlines (::before and ::after) whole */
+  .bs--play .bs-fill {
     position: absolute;
     inset: 0;
     background: var(--ink);
@@ -1329,6 +1328,7 @@
   }
   .bs--play .bs-label {
     display: none;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
   }

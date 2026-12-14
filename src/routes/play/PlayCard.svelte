@@ -57,7 +57,8 @@
     style="aspect-ratio:{it.ar}"
     aria-label={it.cap.split("\n")[0]}
   >
-    <div class="absolute inset-0 overflow-hidden">
+    <!-- 1px past the bottom, under the line: a fractional height can otherwise leave a white row above it -->
+    <div class="absolute inset-x-0 top-0 -bottom-px overflow-hidden">
     {#if it.img}
       <img class="block w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500" src={it.img} alt="" loading="lazy" decoding="async" />
     {:else}

@@ -15,7 +15,7 @@
             {label}
         </p>
     </div>
-    <div class=" place-self-end lg:place-self-auto">
+    <div class=" place-self-end lg:place-self-auto lg:-ml-[1px]">
         <IconBox>
             <p class="text-h2_sm lg:text-h2_lg font-['ringold-sans'] leading-[1] mt-[1.6dvi] lg:mt-[0.4dvi] align-bottom text-center">
                 {step}

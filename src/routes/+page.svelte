@@ -368,15 +368,18 @@
       on:blur={a.ia.mouseover}
       class="grid group"
     >
-      <div class="{borderAll} bg-[#F0F5FB] aspect-video overflow-hidden">
-        <img
-          class="block w-full h-full object-cover group-hover:scale-[1.06] transition-all duration-200"
-          src={a.img}
-          alt={a.alt}
-          width="1280"
-          height="720"
-          loading="lazy"
-        />
+      <!-- the clip sits inside the box, so the box keeps its right and bottom lines -->
+      <div class="{borderAll} bg-[#F0F5FB] aspect-video">
+        <div class="absolute inset-0 overflow-hidden">
+          <img
+            class="block w-full h-full object-cover group-hover:scale-[1.06] transition-all duration-200"
+            src={a.img}
+            alt={a.alt}
+            width="1280"
+            height="720"
+            loading="lazy"
+          />
+        </div>
       </div>
       <div class="{borderAll} relative block bg-opacity-70 h-[60dvi] lg:h-[20dvi] bg-white">
         <div class="bg-black h-full transition-all z-0 duration-500 w-full absolute bottom-0 left-0"></div>
@@ -740,7 +743,7 @@
   on:blur={vrInteraction.mouseover}
   class="col-span-4 mt-[15dvi] lg:mt-[5dvi] lg:grid-cols-2 grid group"
 >
-  <div class="order-2 lg:order-1">
+  <div class="order-2 lg:order-1 min-w-0">
     <div class="flex w-full justify-end">
       <IconBox>
         <svelte:component this={brush} />
@@ -780,7 +783,7 @@
   <div class="{borderAll} lg:h-[30dvi] h-[75dvi] order-2 lg:order-2">
     <div class="h-full w-full overflow-hidden">
       <video
-        class="object-cover object-top-left origin-top-left mx-auto transition-all duration-200 h-full w-full lg:h-[34dvi] lg:w-auto"
+        class="relative -top-px object-cover object-top-left origin-top-left mx-auto transition-all duration-200 h-[calc(100%+1px)] w-full lg:h-[34dvi] lg:w-auto"
         muted
         loop
         playsinline

@@ -142,7 +142,7 @@
         Blown runs four premium salons in Bengaluru. A women's haircut there costs up to ₹2,599, and most visitors come to the site on a phone. I built a site that makes that price feel worth booking, and a CMS the team runs from their phones.
       </p>
     </div>
-    <div class="h-full flex flex-col justify-end col-span-2 lg:col-span-1">
+    <div class="h-full flex flex-col justify-end col-span-2 lg:col-span-1 -ml-[1px] lg:ml-0">
       <Title label="Role" text_size="h2" sm_col_span="2" lg_col_span="1" height="h-[15dvi] lg:h-[5dvi]" marginT={true} />
       <Body label="Research, design and build" sm_col_span="2" lg_col_span="1" text_col="col-span-1" height="h-[15dvi] lg:h-[5dvi]" />
       <a

@@ -62,7 +62,7 @@
  after:z-20
  after:pointer-events-none
  focus-within:after:border-[10px] ">
-    <input type="email" required name='email' placeholder="name@work.com" class="px-[5dvi] lg:px-[2dvi] {borderAll} block  bg-opacity-0
+    <input type="email" required name='email' placeholder="name@work.com" class="px-[5dvi] lg:px-[2dvi] {borderAll} border-b-0 block  bg-opacity-0
     focus:outline-none focus:border-stone-900 focus:ring-0 w-full 
     
     align-middle pt-[2dvi] lg:pt-[0.6dvi] font-bold lg:font-normal lg:font-['ringold-sans']  text-base_sm lg:text-h2_lg placeholder:text-stone-300  lg:h-[5dvi] h-[15dvi] z-10 relative">
