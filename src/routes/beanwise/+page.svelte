@@ -103,7 +103,7 @@
   />
 </div>
 <Body
-  label="Recordings of the booking side as built, with sample people. It opens to the public once BeanWise's payment account is live."
+  label="The site on a laptop and a phone. Courses on sale show their next date and the seats still open."
   sm_col_span="4"
   lg_col_span="4"
   text_col="col-span-1"
@@ -133,7 +133,7 @@
 </div>
 <Body
   overide="lg:col-start-1"
-  label="Sized the market and mapped who takes a coffee class, then scoped booking with the client."
+  label="Wrote down how five kinds of people choose a coffee class, from home brewers to companies booking for a team, then planned the booking system with BeanWise."
   sm_col_span="4"
   lg_col_span="1"
   text_col="col-span-1"
