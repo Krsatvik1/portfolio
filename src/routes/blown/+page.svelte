@@ -56,7 +56,8 @@
     { id: "a7", w: 720, h: 3603, name: "The Monolith" },
   ];
   // The five directions take turns: one window scrolls down its whole home page and back up while the others hold
-  // at their top, chosen first. Speed comes from each page's length, about a window height a second at the fastest.
+  // at their top, chosen first. Speed comes from each page's length, about a window height a second at the fastest
+  // (the longest page, The Monolith, a little quicker so its turn stays under ten seconds each way).
   // Built with measured pixels (no CSS variables), so a page image that lands late can't leave a window frozen.
   function pageTour(grid) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -72,7 +73,7 @@
       const key = ends.join();
       if (key == last) return;
       last = key;
-      const legs = wins.map((w, i) => Math.min(7, Math.max(2, -ends[i] / w.clientHeight / 0.65))); // seconds down, and back up
+      const legs = wins.map((w, i) => Math.min(9, Math.max(2, -ends[i] / w.clientHeight / 0.65))); // seconds down, and back up
       const hold = 1.2;
       const rest = 0.8;
       const T = legs.reduce((a, d) => a + 2 * d + hold + rest, 0);

@@ -435,7 +435,8 @@
   on:blur={britInfotechInteraction.mouseover}
   class="col-span-4 mt-[15dvi] lg:mt-[5dvi] lg:grid-cols-2 grid group"
 >
-  <div class="{borderAll} lg:h-[25dvi] h-[75dvi] bg-white">
+  <!-- on a phone the cell takes the film's 16:9, so the site's headline is never cut -->
+  <div class="{borderAll} lg:h-[25dvi] aspect-video lg:aspect-auto bg-white">
     <div class="h-full w-full overflow-hidden">
       <video
         class="object-cover object-left-top origin-top-left mx-auto transition-all duration-200 w-full h-full"

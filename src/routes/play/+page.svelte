@@ -27,18 +27,30 @@
     if (wide) four = columns(items, 4, (it) => h[it.id], gap);
     else two = columns(items, 2, (it) => h[it.id], gap);
   }
-  // /play#heron lands on that card, once the cards have their final places
+  // /play#heron lands on that card at once, centred in the room under the sticky header (or just under it, if the card
+  // is taller than that room). If the cards then move once the fonts land, it lands again, unless the visitor has moved.
+  function land(id) {
+    const el = [...document.querySelectorAll(`[data-id="${CSS.escape(id)}"]`)].find((e) => e.offsetParent);
+    if (!el) return;
+    const bar = document.elementsFromPoint(innerWidth / 2, 2).find((e) => /sticky|fixed/.test(getComputedStyle(e).position));
+    const top = bar ? bar.getBoundingClientRect().bottom : 0;
+    const r = el.getBoundingClientRect();
+    scrollTo({ top: scrollY + r.top - top - Math.max(0, (innerHeight - top - r.height) / 2) });
+  }
   onMount(() => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    let moved = false;
+    const stop = () => (moved = true);
+    const kinds = ["wheel", "touchstart", "keydown", "pointerdown"];
+    kinds.forEach((k) => addEventListener(k, stop, { once: true, passive: true }));
+    if (id) land(id);
     balance().then(async () => {
       await tick();
-      const id = location.hash.slice(1);
-      if (!id) return;
-      const el = [...document.querySelectorAll(`[data-id="${CSS.escape(id)}"]`)].find((e) => e.offsetParent);
-      el?.scrollIntoView({ block: "center" });
+      if (id && !moved) land(id);
     });
     const mq = matchMedia("(min-width: 1024px)");
     mq.addEventListener("change", balance);
-    return () => mq.removeEventListener("change", balance);
+    return () => (mq.removeEventListener("change", balance), kinds.forEach((k) => removeEventListener(k, stop)));
   });
 </script>
 

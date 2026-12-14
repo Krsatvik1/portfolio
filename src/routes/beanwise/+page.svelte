@@ -31,9 +31,9 @@
   ];
   // the three faces, each shown set in itself (rendered from the brand's own fonts)
   const faces = [
-    { id: "display", role: "Display", face: "Handshake", sample: "Become BeanWise", w: "100%", note: "Handshake for the voice, hand-drawn and chunky." },
-    { id: "label", role: "Labels", face: "Outfit", sample: "See our new courses", w: "100%", note: "Outfit in tracked caps for labels and buttons." },
-    { id: "body", role: "Body", face: "Urbanist", sample: "Small groups, real machines.", w: "92%", note: "Urbanist to read: course details, prices, the ticket." },
+    { id: "display", pw: 708, ph: 88, role: "Display", face: "Handshake", sample: "Become BeanWise", w: "100%", note: "Handshake for the voice, hand-drawn and chunky." },
+    { id: "label", pw: 774, ph: 39, role: "Labels", face: "Outfit", sample: "See our new courses", w: "100%", note: "Outfit in tracked caps for labels and buttons." },
+    { id: "body", pw: 746, ph: 61, role: "Body", face: "Urbanist", sample: "Small groups, real machines.", w: "92%", note: "Urbanist to read: course details, prices, the ticket." },
   ];
   const stack = ["Next.js", "React", "Postgres", "Razorpay", "AWS SES", "Web Push", "GSAP", "Framer Motion"];
 </script>
@@ -255,7 +255,7 @@
   {#each faces as f}
     <div class="{borderAll} bg-white bg-opacity-70 h-auto lg:flex-1 p-[5dvi] lg:p-[2dvi] flex flex-col justify-center gap-[3dvi] lg:gap-[0.9dvi]">
       <p class="text-cap_sm lg:text-cap_lg font-bold uppercase">{f.role}</p>
-      <img class="block h-auto max-w-full" style="width:{f.w}" src="/beanwise/type-{f.id}.webp" alt="{f.face}: {f.sample}" loading="lazy" />
+      <img class="block h-auto max-w-full" style="width:{f.w}" width={f.pw} height={f.ph} src="/beanwise/type-{f.id}.webp" alt="{f.face}: {f.sample}" loading="lazy" />
       <p class="text-base_sm lg:text-base_lg">{f.note}</p>
     </div>
   {/each}
