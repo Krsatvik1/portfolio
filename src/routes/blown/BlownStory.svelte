@@ -358,9 +358,10 @@
           ([e]) => {
             if (e.isIntersecting) (render(to), io.disconnect());
           },
-          { threshold: 0.3 },
+          // drawn as the panel comes up past the lower quarter of the screen, so it is never an empty box
+          { rootMargin: "0px 0px -25% 0px" },
         );
-        io.observe(q(".stats"));
+        io.observe(q(".bs-cell"));
       } else if (reduced.matches) render(plan[plan.length - 1].p);
       else {
         render(pAt(0));
@@ -1354,6 +1355,13 @@
   }
   .bs--play.bs--chart .bs-final {
     position: relative;
+  }
+  /* every month grows together, so a frame mid-way never looks like visitors falling */
+  .bs--play .col-u {
+    transition-delay: 0s;
+  }
+  .bs--play .col-t {
+    transition-delay: 0.35s;
   }
   .bs--play.bs--chart .chart {
     flex: none;

@@ -233,8 +233,10 @@
 </div>
 
 <!-- roadmap -->
-<div class="lg:hidden mt-[30dvi]">
+<div class="lg:hidden mt-[30dvi] col-span-4">
   <IconBox><svelte:component this={route} /></IconBox>
+  <!-- phones: the heading before its sentence -->
+  <Title label="Roadmap" text_size="h2" sm_col_span="4" lg_col_span="1" height="h-[15dvi]" />
 </div>
 <Body
   label="About five weeks from research to launch, then Book and WhatsApp added to the menu in June."
@@ -245,7 +247,7 @@
   align="content-center"
   overide="lg:mt-[10dvi]"
 />
-<div class="lg:mt-[10dvi] col-span-4 lg:col-span-1">
+<div class="hidden lg:block lg:mt-[10dvi] col-span-4 lg:col-span-1">
   <div class="hidden lg:block">
     <IconBox><svelte:component this={route} /></IconBox>
   </div>
@@ -429,10 +431,10 @@
 <div class="mt-[15dvi] lg:mt-[5dvi] flex col-start-1 w-fit lg:w-full">
   <IconBox><svelte:component this={color} /></IconBox>
 </div>
-<div class="p-[5dvi] lg:p-[2dvi] col-span-4 lg:col-span-1 bg-[#050505] lg:col-start-1 {borderAll} h-[60dvi] lg:h-[20dvi]">
+<div class="p-[5dvi] lg:p-[2dvi] col-span-4 lg:col-span-1 bg-[#050505] lg:col-start-1 {borderAll} h-[30dvi] lg:h-[20dvi]">
   <p class="text-cap_sm lg:text-cap_lg font-bold text-[#e5e4e2]">#050505</p>
 </div>
-<div class="col-span-4 lg:col-span-1">
+<div class="col-span-4 lg:col-span-1 grid grid-cols-2 lg:block">
   <div class="p-[5dvi] lg:p-[2dvi] bg-[#080808] {borderAll} h-[30dvi] lg:h-[10dvi]">
     <p class="text-cap_sm lg:text-cap_lg font-bold text-[#e5e4e2]">#080808</p>
   </div>
@@ -463,7 +465,7 @@
   />
 </div>
 <div class="col-span-4 lg:col-span-3 grid grid-cols-4 lg:grid-cols-3 lg:grid-rows-[10dvi_1fr] content-start">
-  <Title label="The Full Menu With Book and WhatsApp" text_size="h2" sm_col_span="4" lg_col_span="1" height="h-[20dvi] lg:h-full" />
+  <Title label="The Full Menu With Book and WhatsApp" text_size="h2" sm_col_span="4" lg_col_span="1" height="h-auto min-h-[20dvi] py-[5dvi] lg:py-0 lg:h-full" />
   <Body
     label="More than twenty categories, with prices by hair length or by stylist. Filters narrow it down, and Book and WhatsApp stay under it. 1,580 visitors used the filters, 8,199 times in all."
     sm_col_span="4"
