@@ -14,6 +14,7 @@
   // Once laid out, the cards are measured at their own height (columns not stretched for that moment) and shared
   // again by those heights; the last card of each column then stretches so the bottoms meet.
   async function balance() {
+    await document.fonts?.ready; // measured in the real type, or the sharing changes again when the fonts land
     await tick();
     const wide = matchMedia("(min-width: 1024px)").matches;
     const root = document.querySelector(wide ? "[data-masonry='4']" : "[data-masonry='2']");
@@ -26,19 +27,18 @@
     if (wide) four = columns(items, 4, (it) => h[it.id], gap);
     else two = columns(items, 2, (it) => h[it.id], gap);
   }
+  // /play#heron lands on that card, once the cards have their final places
   onMount(() => {
-    balance();
+    balance().then(async () => {
+      await tick();
+      const id = location.hash.slice(1);
+      if (!id) return;
+      const el = [...document.querySelectorAll(`[data-id="${CSS.escape(id)}"]`)].find((e) => e.offsetParent);
+      el?.scrollIntoView({ block: "center" });
+    });
     const mq = matchMedia("(min-width: 1024px)");
     mq.addEventListener("change", balance);
     return () => mq.removeEventListener("change", balance);
-  });
-
-  // /play#heron lands on that card in whichever layout is showing
-  onMount(() => {
-    const id = location.hash.slice(1);
-    if (!id) return;
-    const el = [...document.querySelectorAll(`[data-id="${CSS.escape(id)}"]`)].find((e) => e.offsetParent);
-    el?.scrollIntoView({ block: "center" });
   });
 </script>
 

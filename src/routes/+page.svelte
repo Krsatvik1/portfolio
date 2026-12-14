@@ -30,7 +30,6 @@
   import ai from "$lib/components/icons/ai.svelte";
   import learn from "$lib/components/icons/learn.svelte";
   import { borderAll } from "$lib/commonClasses.js";
-  import britinfotech from "$lib/images/britinfotech/cover.webm";
   import massiveworks from "$lib/images/massiveworks/cover.webm";
   import parth from "$lib/images/parth/cover.webm";
   import adConept from "$lib/images/adconcept/cover.webm";
@@ -439,13 +438,13 @@
   <div class="{borderAll} lg:h-[25dvi] h-[75dvi] bg-white">
     <div class="h-full w-full overflow-hidden">
       <video
-        class="object-cover object-left-top origin-top-left mx-auto transition-all duration-200 w-full"
+        class="object-cover object-left-top origin-top-left mx-auto transition-all duration-200 w-full h-full"
         muted
         loop
         playsinline
         preload="none"
-        poster="/work/home-britinfotech.webp"
-        data-src={britinfotech}
+        data-poster="/work/home-britinfotech.webp"
+        data-src="/work/home-britinfotech.mp4"
         aria-hidden="true"
         use:lazyVideo
       ></video>
@@ -547,7 +546,7 @@
         loop
         playsinline
         preload="none"
-        poster="/work/home-massive-works.webp"
+        data-poster="/work/home-massive-works.webp"
         data-src={massiveworks}
         aria-hidden="true"
         use:lazyVideo
@@ -576,7 +575,7 @@
         loop
         playsinline
         preload="none"
-        poster="/work/home-parth.webp"
+        data-poster="/work/home-parth.webp"
         data-src={parth}
         aria-hidden="true"
         use:lazyVideo
@@ -673,12 +672,12 @@
   <div class="{borderAll} lg:h-[30dvi] h-[75dvi] order-2 lg:order-2">
     <div class="h-full w-full overflow-hidden">
       <video
-        class="object-cover object-top-left origin-top-left mx-auto transition-all duration-200 h-[34dvi]"
+        class="object-cover object-top-left origin-top-left mx-auto transition-all duration-200 h-full w-full lg:h-[34dvi] lg:w-auto"
         muted
         loop
         playsinline
         preload="none"
-        poster="/work/home-vr.webp"
+        data-poster="/work/home-vr.webp"
         data-src={vr}
         aria-hidden="true"
         use:lazyVideo
@@ -711,7 +710,7 @@
         loop
         playsinline
         preload="none"
-        poster="/work/home-creative-coding.webp"
+        data-poster="/work/home-creative-coding.webp"
         data-src="/work/home-creative-coding.mp4"
         aria-label="Spreads from Creative Coding, a designer's guide"
         use:lazyVideo
@@ -838,7 +837,7 @@
         loop
         playsinline
         preload="none"
-        poster="/work/home-noto.webp"
+        data-poster="/work/home-noto.webp"
         data-src={adConept}
         aria-hidden="true"
         use:lazyVideo

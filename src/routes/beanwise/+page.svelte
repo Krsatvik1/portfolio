@@ -241,10 +241,12 @@
 <div class="mt-[15dvi] lg:mt-[5dvi] flex col-start-1 w-fit lg:w-full">
   <IconBox><svelte:component this={font} /></IconBox>
 </div>
-<div class="{borderAll} col-span-4 lg:col-span-2 lg:col-start-1 bg-[#F1F1F1] flex items-center justify-center p-[5dvi] lg:p-0 lg:h-[36dvi]">
+<div class="{borderAll} col-span-4 lg:col-span-2 lg:col-start-1 bg-[#F1F1F1] flex items-center justify-center p-[5dvi] lg:p-[2dvi] lg:h-[36dvi]">
   <img
     class="block w-full h-auto lg:w-auto lg:h-full"
     src="/beanwise/type.webp"
+    width="700"
+    height="800"
     alt="The home page's type: Courses in Bangalore in tracked caps, Become BeanWise in the hand-drawn face, a body line, and the red button"
     loading="lazy"
   />
@@ -258,7 +260,7 @@
     </div>
   {/each}
 </div>
-<div class="{borderAll} col-span-4 lg:col-span-1 bg-[#E2D6CF] flex items-center justify-center lg:h-[36dvi]">
+<div class="{borderAll} col-span-4 lg:col-span-1 bg-[#E2D6CF] flex items-center justify-center py-[5dvi] lg:py-0 lg:h-[36dvi]">
   <!-- the loop the live home page plays, set on this cell's cream -->
   <video
     class="block w-3/4 lg:w-[85%] aspect-[504/480] h-auto"
@@ -339,7 +341,7 @@
 </div>
 <div class="col-span-4 lg:col-span-1 flex flex-col">
   <Body
-    label="People take a class once or twice a year and would forget a password, so there's no account: a four-digit emailed code signs them in."
+    label="People take a class once or twice a year and would forget a password, so there's no account: a four‑digit emailed code signs them in."
     sm_col_span="4"
     lg_col_span="1"
     text_col="col-span-1"

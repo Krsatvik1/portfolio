@@ -49,11 +49,11 @@
   const platinum = [80, 60, 40, 20, 12, 8];
   // the five home directions exported from the Blown repo (docs/export); A3 and A4 were dropped before export
   const directions = [
-    { id: "a1", name: "Cinematic Dark" },
-    { id: "a2", name: "Swiss Editorial" },
-    { id: "a5", name: "Motion Architecture" },
-    { id: "a6", name: "Magazine Collector" },
-    { id: "a7", name: "The Monolith" },
+    { id: "a1", w: 1200, h: 3888, name: "Cinematic Dark" },
+    { id: "a2", w: 720, h: 2155, name: "Swiss Editorial" },
+    { id: "a5", w: 720, h: 2160, name: "Motion Architecture" },
+    { id: "a6", w: 720, h: 2265, name: "Magazine Collector" },
+    { id: "a7", w: 720, h: 3603, name: "The Monolith" },
   ];
   // The five directions take turns: one window scrolls down its whole home page and back up while the others hold
   // at their top, chosen first. Speed comes from each page's length, about a window height a second at the fastest.
@@ -67,12 +67,12 @@
     let on = false;
     let last = "";
     const build = () => {
-      if (imgs.some((im) => !im.complete || !im.offsetHeight)) return;
+      if (imgs.some((im) => !im.offsetHeight)) return; // the width/height attributes give each page its height before it loads
       const ends = wins.map((w, i) => Math.min(0, w.clientHeight - imgs[i].offsetHeight));
       const key = ends.join();
       if (key == last) return;
       last = key;
-      const legs = wins.map((w, i) => Math.max(2, -ends[i] / w.clientHeight / 0.65)); // seconds down, and back up
+      const legs = wins.map((w, i) => Math.min(7, Math.max(2, -ends[i] / w.clientHeight / 0.65))); // seconds down, and back up
       const hold = 1.2;
       const rest = 0.8;
       const T = legs.reduce((a, d) => a + 2 * d + hold + rest, 0);
@@ -99,10 +99,10 @@
     };
     const ro = new ResizeObserver(build);
     wins.forEach((w) => ro.observe(w));
-    imgs.forEach((im) => (ro.observe(im), im.addEventListener("load", build)));
+    imgs.forEach((im) => ro.observe(im));
     const io = new IntersectionObserver(
-      ([e]) => {
-        on = e.isIntersecting;
+      (es) => {
+        on = es[es.length - 1].isIntersecting; // the latest entry, when a leave and a return arrive together
         anims.forEach((a) => (on ? a.play() : a.pause()));
       },
       { threshold: 0.15 }
@@ -377,6 +377,8 @@
         <img
           class="dir-page absolute left-0 top-0 block w-full h-auto max-w-none"
           src="/blown/direction-{d.id}-page.webp"
+          width={d.w}
+          height={d.h}
           alt="{d.name}: the home page, top to bottom"
           loading="lazy"
         />
