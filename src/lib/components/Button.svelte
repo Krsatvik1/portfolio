@@ -8,6 +8,7 @@
     overide,
     type="button",
     sticky = false,
+    compact = false,
     onClick = () => {};
   let primary, primary_1, active, active_1;
   if (!invert) {
@@ -35,13 +36,13 @@
   <div
     class="inline-flex {borderAll} relative {mode != 'active'
       ? 'group-hover/main:translate-x-2 group-hover/main:-translate-y-2'
-      : ''}  transition-all duration-200 items-center justify-between w-full lg:h-[5dvi] h-[15dvi] px-[5dvi] lg:px-[2dvi] {mode ==
+      : ''}  transition-all duration-200 items-center justify-between w-full lg:h-[5dvi] h-[15dvi] {compact ? 'px-[3dvi]' : 'px-[5dvi]'} lg:px-[2dvi] {mode ==
     'primary'
       ? primary
       : ''} {mode == 'active' ? active : ''}"
   >
     <div
-      class=" text-h2_sm lg:text-h2_lg font-['ringold-sans'] leading-[1] mt-[1dvi] lg:mt-[0.6dvi]"
+      class=" {compact ? 'text-[length:5.6dvi]' : 'text-h2_sm'} lg:text-h2_lg font-['ringold-sans'] leading-[1] mt-[1dvi] lg:mt-[0.6dvi]"
     >
       {label}
     </div>

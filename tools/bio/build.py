@@ -466,3 +466,15 @@ page = f'''<!doctype html>
 
 OUT.write_text(page)
 print("wrote", OUT, len(page), "bytes")
+
+# The same posts feed krsatvik.xyz/play (src/routes/play): one list, so a new post goes on both pages.
+# The bio shows no dates; the play page captions do, so they live here.
+POSTED = {"draw-along": "12 dec", "heron-breakdown": "12 dec", "heron": "10 dec", "game-over": "8 dec",
+          "watching": "7 dec", "break-time": "6 dec", "air-purifier": "5 dec", "ink": "4 dec", "darkmode": "3 dec",
+          "loading": "2 dec", "keep-working": "12 nov"}
+POSTS = ROOT / "src/lib/posts.json"
+POSTS.write_text(json.dumps([dict(id=it["id"], cap=it["cap"], date=POSTED.get(it["id"], ""), ar=it["ar"],
+                                  media=it["media"], sound=bool(it.get("sound")), wide=bool(it.get("wide")),
+                                  links=it.get("links") or [("try it", "https://krsatvik.xyz" + it["href"])])
+                             for it in ITEMS], ensure_ascii=False, indent=1) + "\n")
+print("wrote", POSTS)

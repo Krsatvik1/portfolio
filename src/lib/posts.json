@@ -1,0 +1,248 @@
+[
+ {
+  "id": "draw-along",
+  "cap": "draw along",
+  "date": "12 dec",
+  "ar": "9/16",
+  "media": [
+   "draw"
+  ],
+  "sound": false,
+  "wide": false,
+  "links": [
+   [
+    "try it",
+    "https://krsatvik.xyz/draw"
+   ]
+  ]
+ },
+ {
+  "id": "heron-breakdown",
+  "cap": "How the ASCII heron is drawn in #html: shapes, light, a grid, letters, colour.",
+  "date": "12 dec",
+  "ar": "9/16",
+  "media": [
+   "heron-breakdown"
+  ],
+  "sound": false,
+  "wide": false,
+  "links": [
+   [
+    "instagram",
+    "https://www.instagram.com/reel/Dg1oL6ApCEm/"
+   ],
+   [
+    "x",
+    "https://x.com/krsatvik/status/2131633516572209342"
+   ]
+  ]
+ },
+ {
+  "id": "heron",
+  "cap": "ASCII heron in #html\n\nInspired by @ascii.in.motion",
+  "date": "10 dec",
+  "ar": "9/16",
+  "media": [
+   "heron"
+  ],
+  "sound": false,
+  "wide": false,
+  "links": [
+   [
+    "instagram",
+    "https://www.instagram.com/reel/DgxBfEVpigs/"
+   ],
+   [
+    "x",
+    "https://x.com/krsatvik/status/2131090469702787463"
+   ]
+  ]
+ },
+ {
+  "id": "game-over",
+  "cap": "#game over",
+  "date": "8 dec",
+  "ar": "1/1",
+  "media": [
+   "game-over"
+  ],
+  "sound": false,
+  "wide": false,
+  "links": [
+   [
+    "instagram",
+    "https://www.instagram.com/reel/DgsPuXLpvQa/"
+   ],
+   [
+    "x",
+    "https://x.com/krsatvik/status/2130380102991245402"
+   ]
+  ]
+ },
+ {
+  "id": "watching",
+  "cap": "I told you, it is #watching",
+  "date": "7 dec",
+  "ar": "1/1",
+  "media": [
+   "watching"
+  ],
+  "sound": false,
+  "wide": false,
+  "links": [
+   [
+    "instagram",
+    "https://www.instagram.com/reel/DgoTobeBddf/"
+   ],
+   [
+    "x",
+    "https://x.com/krsatvik/status/2129757791112097831"
+   ]
+  ]
+ },
+ {
+  "id": "break-time",
+  "cap": "#break time...",
+  "date": "6 dec",
+  "ar": "1/1",
+  "media": [
+   "break-time"
+  ],
+  "sound": false,
+  "wide": false,
+  "links": [
+   [
+    "instagram",
+    "https://www.instagram.com/reel/Dgm39rev9V6/"
+   ],
+   [
+    "x",
+    "https://x.com/krsatvik/status/2129556882323026326"
+   ]
+  ]
+ },
+ {
+  "id": "air-purifier",
+  "cap": "Feel the air of your air purifier",
+  "date": "5 dec",
+  "ar": "1/1",
+  "media": [
+   "purifier"
+  ],
+  "sound": false,
+  "wide": false,
+  "links": [
+   [
+    "instagram",
+    "https://www.instagram.com/reel/DgjpAulJKoU/"
+   ],
+   [
+    "x",
+    "https://x.com/krsatvik/status/2129103193175158998"
+   ]
+  ]
+ },
+ {
+  "id": "ink",
+  "cap": "Shouldn't we let the #ink dry?",
+  "date": "4 dec",
+  "ar": "1/1",
+  "media": [
+   "ink-01-toggle",
+   "ink-02-checkbox",
+   "ink-03-slider",
+   "ink-04-radio",
+   "ink-05-stepper",
+   "ink-06-segment",
+   "ink-07-all"
+  ],
+  "sound": false,
+  "wide": false,
+  "links": [
+   [
+    "instagram",
+    "https://www.instagram.com/p/DghGIbLGAGz/"
+   ],
+   [
+    "x",
+    "https://x.com/krsatvik/status/2128744631689191865"
+   ]
+  ]
+ },
+ {
+  "id": "darkmode",
+  "cap": "Who knew #darkmode was just the sun going home?",
+  "date": "3 dec",
+  "ar": "1/1",
+  "media": [
+   "darkmode"
+  ],
+  "sound": false,
+  "wide": false,
+  "links": [
+   [
+    "instagram",
+    "https://www.instagram.com/reel/DgeurKeJBc8/"
+   ],
+   [
+    "x",
+    "https://x.com/krsatvik/status/2128411292612309179"
+   ]
+  ]
+ },
+ {
+  "id": "loading",
+  "cap": "#loading ...",
+  "date": "2 dec",
+  "ar": "1/1",
+  "media": [
+   "loading-01-thinking",
+   "loading-02-finding",
+   "loading-03-scanning",
+   "loading-04-saving",
+   "loading-05-connecting",
+   "loading-08-uploading",
+   "loading-07-sending",
+   "loading-06-checking",
+   "loading-09-waiting",
+   "loading-10-all"
+  ],
+  "sound": false,
+  "wide": false,
+  "links": [
+   [
+    "instagram",
+    "https://www.instagram.com/p/DgdJxObk0qO/"
+   ],
+   [
+    "x",
+    "https://x.com/krsatvik/status/2128195117278482797"
+   ]
+  ]
+ },
+ {
+  "id": "keep-working",
+  "cap": "stop hitting tab. get claude on your desktop.",
+  "date": "12 nov",
+  "ar": "16/9",
+  "media": [
+   "keep-working"
+  ],
+  "sound": true,
+  "wide": true,
+  "links": [
+   [
+    "try it",
+    "https://krsatvik.xyz/get-keep-working"
+   ],
+   [
+    "instagram",
+    "https://www.instagram.com/reel/DfnOkL2zjTr/"
+   ],
+   [
+    "x",
+    "https://x.com/krsatvik/status/2120591667099279823"
+   ]
+  ]
+ }
+]

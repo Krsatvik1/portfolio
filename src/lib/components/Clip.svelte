@@ -1,0 +1,24 @@
+<script>
+  // A recording in a hairline cell: loads and plays only while on screen, poster until then.
+  import { borderAll } from "$lib/commonClasses.js";
+  import { lazyVideo } from "$lib/lazyVideo.js";
+  export let src = "", // path without extension; .mp4 and .webp sit side by side
+    alt = "",
+    bg = "bg-stone-100",
+    fit = "object-cover object-top",
+    overide = "";
+</script>
+
+<div class="{borderAll} {bg} overflow-hidden {overide}">
+  <video
+    class="block w-full h-full {fit}"
+    muted
+    loop
+    playsinline
+    preload="none"
+    poster="{src}.webp"
+    data-src="{src}.mp4"
+    aria-label={alt}
+    use:lazyVideo
+  ></video>
+</div>

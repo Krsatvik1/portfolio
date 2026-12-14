@@ -47,6 +47,14 @@
 
   // Blown's platinum is one colour stepped by opacity (globals.css in the Blown repo)
   const platinum = [80, 60, 40, 20, 12, 8];
+  // the five home directions exported from the Blown repo (docs/export); A3 and A4 were dropped before export
+  const directions = [
+    { id: "a1", name: "Cinematic Dark" },
+    { id: "a2", name: "Swiss Editorial" },
+    { id: "a5", name: "Motion Architecture" },
+    { id: "a6", name: "Magazine Collector" },
+    { id: "a7", name: "The Monolith" },
+  ];
   const stack = ["Next.js", "TypeScript", "Tailwind CSS", "Framer Motion", "GSAP", "Payload CMS", "Postgres", "GA4"];
 </script>
 
@@ -288,6 +296,39 @@
   <IconBox><svelte:component this={brush} /></IconBox>
 </div>
 <div class="lg:col-span-4 hidden lg:block"></div>
+<Title
+  label="Directions"
+  text_size="h2"
+  sm_col_span="4"
+  lg_col_span="1"
+  height="h-[20dvi] lg:h-[10dvi]"
+  overide="lg:col-start-1 mt-[15dvi] lg:mt-[5dvi]"
+/>
+<Body
+  label="Five art directions for the home page, all on the client's platinum and black. Cinematic Dark won: the photographs carry the luxury, the type stays thin, and Book sits on the first screen."
+  sm_col_span="4"
+  lg_col_span="2"
+  text_col="col-span-1"
+  height="h-auto lg:h-[10dvi]"
+  align="content-center"
+  overide="lg:mt-[5dvi]"
+/>
+<div class="col-span-4 grid grid-cols-2 lg:grid-cols-4">
+  {#each directions as d, i}
+    <div class="{borderAll} bg-[#050505] {i === 0 ? 'col-span-2 lg:row-span-2' : 'col-span-1'} flex flex-col">
+      <img
+        class="block w-full {i === 0 ? 'aspect-[16/10] lg:aspect-auto lg:flex-1 lg:min-h-0' : 'aspect-[16/10]'} object-cover object-left-top"
+        src="/blown/direction-{d.id}.webp"
+        alt="{d.name}: the home page"
+        loading="lazy"
+      />
+      <div class="{i === 0 ? '' : 'flex-1'} p-[3dvi] lg:p-[1dvi] flex justify-between items-baseline gap-[2dvi] bg-white">
+        <p class="text-cap_sm lg:text-cap_lg font-bold uppercase">{d.name}</p>
+        {#if i === 0}<p class="text-cap_sm lg:text-cap_lg font-bold uppercase">Chosen</p>{/if}
+      </div>
+    </div>
+  {/each}
+</div>
 <Title
   label="Design System"
   text_size="h2"
