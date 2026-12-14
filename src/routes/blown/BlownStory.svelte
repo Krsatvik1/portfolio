@@ -15,6 +15,16 @@
   import { onMount } from "svelte";
   import { borderAll } from "$lib/commonClasses.js";
 
+  // mode "scroll": the story is scrubbed by scroll (laptops and up).
+  // mode "play": phones. The page scrolls normally and the phone plays the story on its own clock while on screen,
+  // from P = `from` to `to` (one chapter, or all of it), with the step it is on named under it. `media` says where
+  // this copy is live; elsewhere it stays idle.
+  export let mode = "scroll",
+    from = 0,
+    to = 1,
+    only = null,
+    media = "all";
+  const playing = mode === "play";
   const img = (f) => `/blown/${f}`;
 
   // The live edit: the salon's name, the biggest type in the panel.
@@ -27,33 +37,58 @@
       n: "01",
       name: "Luxury",
       l: "Big photos and a Book button on the first screen.",
+      lp: "The site on a phone, from the first screen to the shop.",
       m: "Then the Blown experience, the four salons and the shop, on a laptop and a phone.",
     },
     {
       n: "02",
       name: "Editing",
       l: "The team edits each salon from a phone and publishes it.",
+      lp: "The team renames a salon from a phone and publishes it.",
       m: "Open a salon, change its name, press Publish, and the site shows the new name.",
     },
     {
       n: "03",
       name: "Results",
       l: "Visitors grew every month from May to September.",
+      lp: "Visitors grew every month from May to September.",
       m: "In six months they tapped Book, WhatsApp or Call 3,366 times, and 83% came on a phone.",
     },
   ];
 
   // In P (share of the section's scroll): a step lights from `from`, and clicking it lands on `at`.
   const steps = [
-    { label: "The first screen", from: 0, at: 0.016 },
-    { label: "The Blown experience", from: 0.096, at: 0.128 },
-    { label: "Find a salon", from: 0.192, at: 0.224 },
-    { label: "Shop the look", from: 0.288, at: 0.32 },
-    { label: "Open a salon", from: 0.37, at: 0.448 },
-    { label: "Rename it", from: 0.47, at: 0.576 },
-    { label: "Publish", from: 0.645, at: 0.72 },
-    { label: "The numbers", from: 0.84, at: 0.9 },
+    { label: "The first screen", from: 0, at: 0.016, ch: 0 },
+    { label: "The Blown experience", from: 0.096, at: 0.128, ch: 0 },
+    { label: "Find a salon", from: 0.192, at: 0.224, ch: 0 },
+    { label: "Shop the look", from: 0.288, at: 0.32, ch: 0 },
+    { label: "Open a salon", from: 0.37, at: 0.448, ch: 1 },
+    { label: "Rename it", from: 0.47, at: 0.576, ch: 1 },
+    { label: "Publish", from: 0.645, at: 0.72, ch: 1 },
+    // phones only: the phone ends chapter 2 on the live salon page
+    { label: "Live on the site", from: 0.715, at: 0.77, ch: 1, phone: true },
+    { label: "The numbers", from: 0.84, at: 0.9, ch: 2 },
   ];
+  const listed = steps.filter((st) => playing || !st.phone);
+  const shown = steps.map((_, i) => i).filter((i) => (playing || !steps[i].phone) && (only === null || steps[i].ch === only));
+
+  // play mode, per chapter: where the phone goes (P), how long it takes to get there, and how long it stays.
+  // The setup moves fast and the result holds longest.
+  const plans = {
+    0: { rewind: true, plan: [
+      { p: 0.01, move: 0, hold: 2400 },
+      { p: 0.13, move: 900, hold: 1900 },
+      { p: 0.226, move: 900, hold: 2600 },
+      { p: 0.322, move: 900, hold: 3000 },
+    ] },
+    1: { rewind: false, plan: [
+      { p: 0.4, move: 0, hold: 1100 },
+      { p: 0.48, move: 300, hold: 0 },
+      { p: 0.64, move: 2400, hold: 500 },
+      { p: 0.69, move: 500, hold: 1100 },
+      { p: 0.77, move: 600, hold: 3400 },
+    ] },
+  };
 
   // GA4, read 26 Oct 2026. Full months only (GA was added 23 Apr; Oct was partial when read).
   const months = [
@@ -77,8 +112,24 @@
   let now = { time: "9:41", date: "Mon 26 Oct" };
 
   onMount(() => {
+    if (playing) now = { ...now, time: "9:41" };
+    const mq = matchMedia(media);
+    let stop = null;
+    const sync = () => {
+      if (mq.matches && !stop) stop = init();
+      else if (!mq.matches && stop) (stop(), (stop = null));
+    };
+    mq.addEventListener("change", sync);
+    sync();
+    return () => {
+      mq.removeEventListener("change", sync);
+      if (stop) stop();
+    };
+  });
+
+  function init() {
     const d = new Date();
-    now = {
+    if (!playing) now = {
       time: d.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" }),
       date: d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", ""),
     };
@@ -140,10 +191,14 @@
     let last = "";
     let lastSite = "";
     let P = 0;
-    const render = () => {
-      const r = root.getBoundingClientRect();
-      const total = r.height - sticky.offsetHeight;
-      P = clamp((stickTop - r.top) / total);
+    const nowEl = null;
+    const render = (playP) => {
+      if (playing) P = playP;
+      else {
+        const r = root.getBoundingClientRect();
+        const total = r.height - sticky.offsetHeight;
+        P = clamp((stickTop - r.top) / total);
+      }
       const p = clamp(P / 0.8); // the devices run over the first 80% of the scroll
       const fin = ease(seg(P, 0.82, 0.9)); // then they clear and the chart takes the cell
 
@@ -157,9 +212,8 @@
       // chapter
       const control = p >= 0.44;
       const impact = P >= 0.84;
-      lines[0].classList.toggle("is-on", !control && !impact);
-      lines[1].classList.toggle("is-on", control && !impact);
-      lines[2].classList.toggle("is-on", impact);
+      const ch = only ?? (impact ? 2 : control ? 1 : 0);
+      lines.forEach((l, i) => l.classList.toggle("is-on", i === ch));
 
       // final: devices lift and fade, the chart rises into the same cell
       stage.style.opacity = String(1 - fin);
@@ -186,7 +240,7 @@
       // phone: site → CMS (both layouts), and on narrow screens CMS → live panel at the end
       const toCms = ease(seg(p, 0.44, 0.48));
       const toPanel = narrow.matches ? ease(seg(p, 0.9, 0.95)) : 0;
-      cms.style.opacity = String(toCms * (1 - toPanel));
+      cms.style.opacity = String(playing ? toCms : toCms * (1 - toPanel));
       cms.style.transform = `translate3d(0, ${(1 - toCms) * 6}%, 0)`;
       ipPanel.style.opacity = String(toPanel);
       root.classList.toggle("is-cms", toCms > 0.5 && toPanel < 0.5);
@@ -216,10 +270,19 @@
       publish.classList.toggle("is-press", p >= 0.82 && p < 0.85);
       toast.classList.toggle("is-on", p >= 0.85 && p < 0.97);
 
-      // steps
-      stepEls.forEach((b, i) => {
-        const next = steps[i + 1] ? steps[i + 1].from : 2;
-        b.classList.toggle("is-on", P >= steps[i].from && P < next);
+      // steps (in play mode the lit step also fills as the phone moves through it)
+      stepEls.forEach((b, k) => {
+        const i = +b.dataset.i;
+        const nx = shown[shown.indexOf(i) + 1];
+        const next = nx !== undefined ? steps[nx].from : playing ? to + 0.001 : 2;
+        const on = P >= steps[i].from && P < next;
+        b.parentElement.classList.toggle("is-lit", on);
+        b.classList.toggle("is-on", on);
+        if (playing) b.style.setProperty("--fill", on ? String(clamp((P - steps[i].from) / (next - steps[i].from))) : P >= next ? "1" : "0");
+        if (on && nowEl && nowEl.dataset.i !== String(i)) {
+          nowEl.dataset.i = String(i);
+          nowEl.textContent = steps[i].label;
+        }
       });
     };
 
@@ -235,11 +298,94 @@
       measure();
       onScroll();
     };
-    addEventListener("scroll", onScroll, { passive: true });
-    addEventListener("resize", onResize);
-    narrow.addEventListener("change", onResize);
-    measure();
-    render();
+    // play mode: the clock runs through the chapter's plan, then starts again: chapter 1 scrolls the phone back up
+    // to the first screen, chapter 2 fades back to the form.
+    const { plan = [], rewind = false } = plans[only] || {};
+    const marks = [];
+    let total = 0;
+    plan.forEach((w, k) => {
+      const a = plan[k - 1] ? plan[k - 1].p : w.p;
+      marks.push({ t0: total, t1: total + w.move, t2: total + w.move + w.hold, a, b: w.p });
+      total += w.move + w.hold;
+    });
+    const REWIND = rewind ? 700 : 0;
+    const pAt = (t) => {
+      if (t >= total) return lerp(plan[plan.length - 1].p, plan[0].p, ease(clamp((t - total) / (REWIND || 1))));
+      const m = marks.find((m) => t < m.t2) || marks[marks.length - 1];
+      return t < m.t1 ? lerp(m.a, m.b, ease(clamp((t - m.t0) / (m.t1 - m.t0)))) : m.b;
+    };
+    // where a tap on step i lands: the start of the first hold where that step is lit
+    const landOn = (i) => {
+      const m = marks.find((m) => m.b >= steps[i].from);
+      return m ? m.t1 : 0;
+    };
+    // each step's share of the loop, for its fill bar
+    const startOf = (i) => {
+      const k = marks.findIndex((m) => m.b >= steps[i].from);
+      return k <= 0 ? 0 : marks[k].t0;
+    };
+    const wins = shown.map((i, k) => [startOf(i), shown[k + 1] !== undefined ? startOf(shown[k + 1]) : total]);
+    const fillByTime = () => {
+      const bs = [...root.querySelectorAll(".bs-step")].filter((b) => shown.includes(+b.dataset.i));
+      bs.forEach((b, k) => {
+        const [a, z] = wins[k];
+        b.style.setProperty("--fill", t >= total ? "1" : String(clamp((t - a) / (z - a || 1))));
+      });
+    };
+    let t = 0, last0 = 0, clock = 0, visible = false, away = 0;
+    const tick = (now) => {
+      clock = 0;
+      if (!visible) return;
+      t += Math.min(64, now - (last0 || now));
+      last0 = now;
+      if (t > total + REWIND) {
+        t = 0;
+        if (!rewind) {
+          root.classList.remove("is-restart");
+          void root.offsetWidth;
+          root.classList.add("is-restart");
+        }
+      }
+      render(pAt(t));
+      fillByTime();
+      clock = requestAnimationFrame(tick);
+    };
+    let io = null;
+    if (playing) {
+      if (from === to) {
+        // the numbers: drawn and counted the first time they come on screen
+        io = new IntersectionObserver(
+          ([e]) => {
+            if (e.isIntersecting) (render(to), io.disconnect());
+          },
+          { threshold: 0.3 },
+        );
+        io.observe(q(".stats"));
+      } else if (reduced.matches) render(plan[plan.length - 1].p);
+      else {
+        render(pAt(0));
+        io = new IntersectionObserver(
+          ([e]) => {
+            visible = e.isIntersecting;
+            last0 = 0;
+            if (!visible) away = performance.now();
+            else {
+              // back after a while: start the chapter again rather than mid-way
+              if (away && performance.now() - away > 8000) t = 0;
+              if (!clock) clock = requestAnimationFrame(tick);
+            }
+          },
+          { threshold: 0.6 },
+        );
+        io.observe(q(".bs-cell"));
+      }
+    } else {
+      addEventListener("scroll", onScroll, { passive: true });
+      addEventListener("resize", onResize);
+      narrow.addEventListener("change", onResize);
+      measure();
+      render();
+    }
 
     // the devices drift a little toward the cursor, like the cards on the home page
     let tx = 0, ty = 0, cx = 0, cy = 0, drifting = 0;
@@ -259,8 +405,14 @@
     if (hover) addEventListener("pointermove", onPointer);
 
     // steps jump to their place in the story
-    const jumps = stepEls.map((b, i) => {
+    const jumps = stepEls.map((b) => {
+      const i = +b.dataset.i;
       const go = () => {
+        if (playing) {
+          t = landOn(i);
+          if (reduced.matches || !visible) render(pAt(t));
+          return;
+        }
         const r = root.getBoundingClientRect();
         const total = r.height - sticky.offsetHeight;
         scrollTo({ top: scrollY + r.top - stickTop + steps[i].at * total, behavior: "smooth" });
@@ -277,11 +429,20 @@
       stepEls.forEach((b, i) => b.removeEventListener("click", jumps[i]));
       cancelAnimationFrame(raf);
       cancelAnimationFrame(drifting);
+      cancelAnimationFrame(clock);
+      if (io) io.disconnect();
     };
-  });
+  }
 </script>
 
-<section class="bs col-span-4" bind:this={root} aria-label="Blown, told in three chapters">
+<section
+  class="bs col-span-4"
+  class:bs--play={playing}
+  class:bs--one={only !== null}
+  class:bs--chart={playing && from === to}
+  bind:this={root}
+  aria-label={only === null ? "Blown, told in three chapters" : chapters[only].name}
+>
   <div class="bs-sticky">
     <div class="bs-grid">
       <!-- devices, then the chart, in one cell over three columns -->
@@ -425,16 +586,16 @@
           {#each chapters as c, i}
             <div class="bs-line" class:is-on={i === 0}>
               <div class="text-cap_sm lg:text-cap_lg font-bold uppercase">{c.n} / {c.name}</div>
-              <p class="bs-l font-['ringold-sans']">{c.l}</p>
+              <p class="bs-l font-['ringold-sans']">{playing ? c.lp : c.l}</p>
               <p class="bs-m text-base_sm lg:text-base_lg">{c.m}</p>
             </div>
           {/each}
         </div>
-        <ol class="bs-steps" aria-label="Story steps">
+        <ol class="bs-steps" aria-label="Story steps" hidden={playing && from === to}>
           {#each steps as s, i}
-            <li>
-              <button type="button" class="{borderAll} bs-step" aria-label={s.label}>
-                <span class="bs-n font-['ringold-sans']">{i + 1}</span>
+            <li hidden={!shown.includes(i)}>
+              <button type="button" class="{borderAll} bs-step" aria-label={s.label} data-i={i}>
+                <span class="bs-n font-['ringold-sans']">{listed.indexOf(s) + 1}</span>
                 <span class="bs-label text-cap_sm lg:text-cap_lg font-bold uppercase">{s.label}</span>
               </button>
             </li>
@@ -517,7 +678,7 @@
     flex: 1;
   }
   .bs-steps li:nth-child(5),
-  .bs-steps li:nth-child(8) {
+  .bs-steps li:nth-child(9) {
     margin-left: 2dvi;
   }
   .bs-step {
@@ -584,7 +745,7 @@
       flex-direction: column;
     }
     .bs-steps li:nth-child(5),
-    .bs-steps li:nth-child(8) {
+    .bs-steps li:nth-child(9) {
       margin: 1dvi 0 0;
     }
     .bs-step {
@@ -1075,6 +1236,133 @@
     }
   }
 
+  /* ---------- play mode (phones): normal page flow, the phone plays on its own ---------- */
+  /* one block per chapter: heading, the phone, its steps; once the heading is under the site's bars the phone and
+     its steps fit on the screen together */
+  .bs--play {
+    height: auto;
+    margin-top: 15dvi;
+  }
+  .bs--play.bs--one + :global(.bs--play) {
+    margin-top: 10dvi;
+  }
+  .bs--play .bs-sticky {
+    position: static;
+    height: auto;
+    padding: 0;
+  }
+  .bs--play .bs-grid {
+    display: flex;
+    flex-direction: column;
+  }
+  .bs--play .bs-side {
+    display: contents;
+  }
+  .bs--play .bs-lines {
+    order: -1;
+    height: auto;
+  }
+  .bs--play .bs-line {
+    position: relative;
+    display: none;
+    padding: 5dvi 5dvi 4.5dvi;
+  }
+  .bs--play .bs-line:global(.is-on) {
+    display: flex;
+  }
+  .bs--play .bs-m {
+    display: none;
+  }
+  .bs--play .bs-cell {
+    flex: none;
+    height: min(136dvi, calc(100svh - 30dvi - 13dvi - 4dvi));
+    min-height: 105dvi;
+    border-top: 0;
+  }
+  .bs--play .bs-stage {
+    width: min(calc(100cqw - 8dvi), calc((100cqh - 5dvi) * 0.479));
+  }
+  /* the steps: the lit one widens, names the screen and fills as the phone moves through it */
+  .bs--play .bs-steps li {
+    flex: 1 1 0;
+    min-width: 0;
+    transition: flex-grow 0.45s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .bs--play .bs-steps li:nth-child(5),
+  .bs--play .bs-steps li:nth-child(9) {
+    margin-left: 0;
+  }
+  .bs--play :global(.bs-steps li.is-lit) {
+    flex-grow: 4 !important;
+  }
+  .bs--play .bs-step {
+    position: relative;
+    overflow: hidden;
+    height: 13dvi;
+    justify-content: flex-start;
+    gap: 2.4dvi;
+    padding: 0 3dvi;
+  }
+  .bs--play :global(.bs-step.is-on) {
+    background: rgba(255, 255, 255, 0.7);
+    color: var(--ink);
+  }
+  .bs--play .bs-step::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--ink);
+    transform-origin: left;
+    transform: scaleX(var(--fill, 0));
+  }
+  .bs--play .bs-n,
+  .bs--play .bs-label {
+    position: relative;
+    color: #fff;
+    mix-blend-mode: difference;
+    white-space: nowrap;
+  }
+  .bs--play .bs-n {
+    font-size: 5dvi;
+    margin-top: 0.8dvi;
+  }
+  .bs--play .bs-label {
+    display: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bs--play :global(.bs-step.is-on .bs-label) {
+    display: block;
+  }
+  .bs--play:global(.is-restart) .bs-stage {
+    animation: bs-in 0.3s ease;
+  }
+  @keyframes bs-in {
+    from {
+      opacity: 0.2;
+    }
+  }
+  /* the numbers: no phone, a short chart and all four numbers on one screen */
+  .bs--play.bs--chart .bs-cell {
+    container-type: normal;
+    height: auto;
+    min-height: 0;
+    display: block;
+  }
+  .bs--play.bs--chart .bs-stage {
+    display: none;
+  }
+  .bs--play.bs--chart .bs-final {
+    position: relative;
+  }
+  .bs--play.bs--chart .chart {
+    flex: none;
+    height: 52dvi;
+  }
+  [hidden] {
+    display: none !important;
+  }
+
   /* ---------- 03 Impact ---------- */
   .bs-final {
     position: absolute;
@@ -1164,6 +1452,30 @@
   .col:focus-visible .col-tip {
     opacity: 1;
     transform: translate(-50%, 0);
+  }
+  /* phones: the end columns' labels open inward, so the hidden September label can't widen the page */
+  @media (max-width: 1023px) {
+    .bs-final {
+      overflow-x: clip;
+    }
+    .col:first-child .col-tip {
+      left: 0;
+      transform: translate(0, 6px);
+    }
+    .col:last-child .col-tip,
+    .col:nth-last-child(2) .col-tip {
+      left: auto;
+      right: 0;
+      transform: translate(0, 6px);
+    }
+    .col:first-child:hover .col-tip,
+    .col:first-child:focus-visible .col-tip,
+    .col:last-child:hover .col-tip,
+    .col:last-child:focus-visible .col-tip,
+    .col:nth-last-child(2):hover .col-tip,
+    .col:nth-last-child(2):focus-visible .col-tip {
+      transform: translate(0, 0);
+    }
   }
   .chart-cols:hover .col:not(:hover) {
     opacity: 0.45;

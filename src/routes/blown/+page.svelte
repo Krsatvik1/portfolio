@@ -159,7 +159,13 @@
 </div>
 
 <!-- the story: 01 Luxury, 02 Control, 03 Impact -->
-<BlownStory />
+<!-- laptops: the story scrubbed by scroll. Phones: the page scrolls normally and the phone plays on its own -->
+<div class="hidden lg:contents"><BlownStory media="(min-width: 1024px)" /></div>
+<div class="contents lg:hidden">
+  <BlownStory mode="play" media="(max-width: 1023px)" from={0} to={0.35} only={0} />
+  <BlownStory mode="play" media="(max-width: 1023px)" from={0.39} to={0.8} only={1} />
+  <BlownStory mode="play" media="(max-width: 1023px)" from={1} to={1} only={2} />
+</div>
 
 <!-- roles -->
 <div class="lg:mt-[5dvi] flex lg:hidden mt-[15dvi] w-fit col-span-4">
