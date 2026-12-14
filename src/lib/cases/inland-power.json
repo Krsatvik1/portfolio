@@ -8,17 +8,19 @@
  "lead": [
   {
    "f": "02-reports-clearances",
-   "w": 1200,
-   "h": 750,
+   "w": 1600,
+   "h": 1000,
    "alt": "The reports page on a laptop: clearances listed by company, in navy on a pale sky ground",
-   "span": "col-span-4 lg:col-span-3"
+   "span": "col-span-4 lg:col-span-3",
+   "clip": true
   },
   {
    "f": "01-reports-clearances-phone",
-   "w": 555,
+   "w": 640,
    "h": 1200,
    "alt": "The same reports page on a phone",
-   "span": "col-span-2 lg:col-span-1"
+   "span": "col-span-2 lg:col-span-1",
+   "clip": true
   }
  ],
  "roles": [
@@ -36,19 +38,19 @@
   }
  ],
  "problem": "Officials ask to see the clearances, consents and compliance reports of each company. The new site had to list those papers by company and year, read in English and Hindi, and take quote requests for the bricks and blocks the plant makes.",
- "roadmapNote": "Two days of design in April, then the build from July until the site moved to inlandpower.in in December.",
+ "roadmapNote": "One week of design in October, then the build through November, until the site moved to inlandpower.in in the first week of December.",
  "roadmap": [
   {
    "label": "Site Map and Screens",
-   "date": "Apr 28 - Apr 29"
+   "date": "Oct 13 - Oct 17"
   },
   {
    "label": "Site in English and Hindi",
-   "date": "Jul 18 - Jul 25"
+   "date": "Oct 20 - Oct 31"
   },
   {
    "label": "Editor and First Papers",
-   "date": "Aug 10 - Sep 28"
+   "date": "Nov 2 - Nov 9"
   },
   {
    "label": "Reports and New Home",
@@ -141,17 +143,19 @@
    "images": [
     {
      "f": "03-ige-clearances",
-     "w": 1200,
-     "h": 750,
+     "w": 1600,
+     "h": 1000,
      "alt": "Inland Green Energy picked: its papers with issue and valid-to dates",
-     "span": "col-span-4 lg:col-span-3"
+     "span": "col-span-4 lg:col-span-3",
+     "clip": true
     },
     {
      "f": "04z-ige-valid-to-zoom",
      "w": 704,
      "h": 572,
      "alt": "One paper close up: valid to 30 September 2028, and Download",
-     "span": "col-span-2 lg:col-span-1"
+     "span": "col-span-2 lg:col-span-1",
+     "clip": true
     }
    ]
   },
@@ -161,31 +165,35 @@
    "images": [
     {
      "f": "06-reports-menu-en",
-     "w": 555,
-     "h": 1200,
+     "w": 640,
+     "h": 1168,
      "alt": "The phone menu in English, with EN and हिन्दी at its foot",
-     "span": "col-span-2 lg:col-span-1"
+     "span": "col-span-2 lg:col-span-1",
+     "clip": true
     },
     {
      "f": "07-menu-hindi",
-     "w": 555,
-     "h": 1200,
+     "w": 640,
+     "h": 1168,
      "alt": "The same menu in Hindi",
-     "span": "col-span-2 lg:col-span-1"
+     "span": "col-span-2 lg:col-span-1",
+     "clip": true
     },
     {
      "f": "09-reports-hindi-ipl-tap",
-     "w": 555,
-     "h": 1200,
+     "w": 640,
+     "h": 1168,
      "alt": "The reports page in Hindi, a year and a company picked",
-     "span": "col-span-2 lg:col-span-1"
+     "span": "col-span-2 lg:col-span-1",
+     "clip": true
     },
     {
      "f": "10-reports-hindi-ipl",
-     "w": 555,
-     "h": 1200,
+     "w": 640,
+     "h": 1168,
      "alt": "The reports for that year, titles in Hindi",
-     "span": "col-span-2 lg:col-span-1"
+     "span": "col-span-2 lg:col-span-1",
+     "clip": true
     }
    ]
   },
@@ -195,17 +203,19 @@
    "images": [
     {
      "f": "11-bricks-band",
-     "w": 1200,
-     "h": 750,
+     "w": 1600,
+     "h": 1000,
      "alt": "The fly ash bricks band on the site, with its quote button",
-     "span": "col-span-4 lg:col-span-2"
+     "span": "col-span-4 lg:col-span-2",
+     "clip": true
     },
     {
      "f": "13-quote-sent",
-     "w": 1200,
-     "h": 750,
+     "w": 1600,
+     "h": 1000,
      "alt": "The quote sent, with its reference number",
-     "span": "col-span-4 lg:col-span-2"
+     "span": "col-span-4 lg:col-span-2",
+     "clip": true
     }
    ]
   },
@@ -215,24 +225,27 @@
    "images": [
     {
      "f": "16a-desk-draft-top",
-     "w": 1200,
-     "h": 750,
+     "w": 1600,
+     "h": 1000,
      "alt": "The editor: a new paper in draft, flagged as having no Hindi title yet",
-     "span": "col-span-4 lg:col-span-2"
+     "span": "col-span-4 lg:col-span-2",
+     "clip": true
     },
     {
      "f": "16b-desk-rows-left",
      "w": 1200,
      "h": 378,
      "alt": "The two rows a visitor will see, the Hindi one still carrying the English title",
-     "span": "col-span-4 lg:col-span-2"
+     "span": "col-span-4 lg:col-span-2",
+     "clip": true
     },
     {
      "f": "18-desk-published-left",
      "w": 1200,
      "h": 378,
-     "alt": "Published, with the English and Hindi rows each in their own language",
-     "span": "col-span-4 lg:col-span-2"
+     "alt": "The Hindi title typed: the English and Hindi rows each in their own language",
+     "span": "col-span-4 lg:col-span-2",
+     "clip": true
     }
    ]
   }

@@ -7,10 +7,11 @@
     alt = "",
     bg = "bg-stone-100",
     fit = "object-cover object-top",
-    overide = "";
+    overide = "",
+    ratio = ""; // e.g. "1600/1000": the cell's shape before the video loads
 </script>
 
-<div class="{borderAll} {bg} {overide}">
+<div class="{borderAll} {bg} {overide}" style={ratio ? `aspect-ratio:${ratio}` : undefined}>
   <div class="absolute inset-0 overflow-hidden">
     <video
       class="block w-full h-full {fit}"
