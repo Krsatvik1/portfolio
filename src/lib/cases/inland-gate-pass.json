@@ -10,21 +10,24 @@
    "w": 555,
    "h": 1200,
    "alt": "The visitor's phone: a gate pass request for a crew",
-   "span": "col-span-2 lg:col-span-1"
+   "span": "col-span-2 lg:col-span-1",
+   "device": "phone"
   },
   {
    "f": "03w-guard-list-screen",
    "w": 555,
    "h": 1200,
    "alt": "The guard's list of who is expected at the gate",
-   "span": "col-span-2 lg:col-span-1"
+   "span": "col-span-2 lg:col-span-1",
+   "device": "phone"
   },
   {
    "f": "02-head-desk-list",
    "w": 1200,
    "h": 564,
    "alt": "The department head's desk: requests waiting on them",
-   "span": "col-span-4 lg:col-span-2"
+   "span": "col-span-4 lg:col-span-2",
+   "device": "card"
   }
  ],
  "roles": [
@@ -136,14 +139,16 @@
     "w": 900,
     "h": 1948,
     "alt": "The visitor picks a company: the navy bar, Inter and the power blue button",
-    "span": "col-span-2 lg:col-span-1"
+    "span": "col-span-2 lg:col-span-1",
+    "device": "phone"
    },
    {
     "f": "13-pass-card",
     "w": 1098,
     "h": 524,
     "alt": "The pass on its navy card, marked Safety check required",
-    "span": "col-span-2 lg:col-span-1"
+    "span": "col-span-2 lg:col-span-1",
+    "device": "card"
    }
   ]
  },
@@ -157,14 +162,16 @@
      "w": 555,
      "h": 1200,
      "alt": "The whole crew on one request, each with a photo ID",
-     "span": "col-span-2 lg:col-span-1"
+     "span": "col-span-2 lg:col-span-1",
+     "device": "phone"
     },
     {
      "f": "06-department-zoom",
      "w": 555,
      "h": 1200,
      "alt": "Who heads each department, one marked Head not available",
-     "span": "col-span-2 lg:col-span-1"
+     "span": "col-span-2 lg:col-span-1",
+     "device": "phone"
     }
    ]
   },
@@ -177,14 +184,16 @@
      "w": 1200,
      "h": 750,
      "alt": "The head marks that the crew needs protective equipment",
-     "span": "col-span-4 lg:col-span-3"
+     "span": "col-span-4 lg:col-span-3",
+     "device": "laptop"
     },
     {
      "f": "09-meet-approve",
      "w": 714,
      "h": 1200,
      "alt": "The head picks who meets them and approves",
-     "span": "col-span-2 lg:col-span-1"
+     "span": "col-span-2 lg:col-span-1",
+     "device": "card"
     }
    ]
   },
@@ -197,21 +206,24 @@
      "w": 1200,
      "h": 630,
      "alt": "The email HR gets after a walk-in has waited 15 minutes",
-     "span": "col-span-4 lg:col-span-2"
+     "span": "col-span-4 lg:col-span-2",
+     "device": "card"
     },
     {
      "f": "11-hr-desk-rows",
      "w": 1200,
      "h": 198,
      "alt": "The walk-in at the top of the HR desk",
-     "span": "col-span-4 lg:col-span-2"
+     "span": "col-span-4 lg:col-span-2",
+     "device": "card"
     },
     {
      "f": "12-hr-approves",
      "w": 824,
      "h": 1178,
      "alt": "HR approves",
-     "span": "col-span-2 lg:col-span-1"
+     "span": "col-span-2 lg:col-span-1",
+     "device": "card"
     }
    ]
   },
@@ -224,14 +236,16 @@
      "w": 555,
      "h": 1200,
      "alt": "The guard scans the pass",
-     "span": "col-span-2 lg:col-span-1"
+     "span": "col-span-2 lg:col-span-1",
+     "device": "phone"
     },
     {
      "f": "15-let-in",
      "w": 555,
      "h": 1200,
      "alt": "Each person ticked in, with Let them in and Refuse entry at the bottom",
-     "span": "col-span-2 lg:col-span-1"
+     "span": "col-span-2 lg:col-span-1",
+     "device": "phone"
     }
    ]
   },
@@ -244,14 +258,16 @@
      "w": 1170,
      "h": 1200,
      "alt": "The safety officer clears the crew inside",
-     "span": "col-span-2 lg:col-span-1"
+     "span": "col-span-2 lg:col-span-1",
+     "device": "card"
     },
     {
      "f": "17-pass-steps",
      "w": 1170,
      "h": 735,
      "alt": "The visitor's pass, cleared by safety with the time",
-     "span": "col-span-2 lg:col-span-1"
+     "span": "col-span-2 lg:col-span-1",
+     "device": "card"
     }
    ]
   }

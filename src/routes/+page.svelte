@@ -311,14 +311,17 @@
       <!-- the live site in a hairline laptop, drawn like Blown's -->
       <div class="w-[78%] lg:w-[68%] group-hover:scale-[1.06] transition-all duration-200">
         <div class="border border-stone-900 border-b-0 rounded-t-[1.6dvi] lg:rounded-t-[0.7dvi] p-[2dvi] pb-[2.4dvi] lg:p-[0.7dvi] lg:pb-[0.9dvi] bg-white">
-          <img
+          <video
             class="block w-full aspect-video object-cover object-top border border-stone-900 bg-[#F0F5FB]"
-            src="/work/inland-power.webp"
-            width="1280"
-            height="720"
-            alt="Inland Power's reports page on a laptop: clearances listed by company"
-            loading="lazy"
-          />
+            muted
+            loop
+            playsinline
+            preload="none"
+            poster="/work/inland-power.webp"
+            data-src="/work/inland-power.mp4"
+            aria-label="Inland Power's home page on a laptop, then the menu to the thermal plant page and to reports"
+            use:lazyVideo
+          ></video>
         </div>
         <div class="relative -mx-[3.2%] h-[2dvi] lg:h-[0.8dvi] border border-stone-900 rounded-b-[1.6dvi] lg:rounded-b-[0.7dvi] bg-white">
           <span class="absolute left-1/2 -translate-x-1/2 -top-px w-[14%] h-[45%] border border-t-0 border-stone-900 rounded-b-[0.6dvi]"></span>

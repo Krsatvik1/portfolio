@@ -10,14 +10,16 @@
    "w": 1200,
    "h": 693,
    "alt": "One duty on the canvas: a row of step cards ending in the head’s approval",
-   "span": "col-span-4 lg:col-span-3"
+   "span": "col-span-4 lg:col-span-3",
+   "device": "laptop"
   },
   {
    "f": "19-statement",
    "w": 900,
    "h": 1948,
    "alt": "The head's phone: what was sent, the approval statement, Approve and Send back",
-   "span": "col-span-2 lg:col-span-1"
+   "span": "col-span-2 lg:col-span-1",
+   "device": "phone"
   }
  ],
  "roles": [
@@ -120,14 +122,16 @@
     "w": 1200,
     "h": 750,
     "alt": "A compliance lead's list of duties",
-    "span": "col-span-4 lg:col-span-2"
+    "span": "col-span-4 lg:col-span-2",
+    "device": "laptop"
    },
    {
     "f": "13-step-open",
     "w": 1200,
     "h": 750,
     "alt": "One step open: amber for its date, blue for whose turn",
-    "span": "col-span-4 lg:col-span-2"
+    "span": "col-span-4 lg:col-span-2",
+    "device": "laptop"
    }
   ]
  },
@@ -141,7 +145,8 @@
      "w": 608,
      "h": 996,
      "alt": "A step card with its person, its checker and its date",
-     "span": "col-span-2 lg:col-span-1"
+     "span": "col-span-2 lg:col-span-1",
+     "device": "card"
     }
    ]
   },
@@ -154,14 +159,16 @@
      "w": 1200,
      "h": 520,
      "alt": "The email: your turn to pay the PF and upload the challan",
-     "span": "col-span-4 lg:col-span-2"
+     "span": "col-span-4 lg:col-span-2",
+     "device": "card"
     },
     {
      "f": "15-reference-date",
      "w": 1200,
      "h": 750,
      "alt": "The step filled in, ready to send for checking",
-     "span": "col-span-4 lg:col-span-2"
+     "span": "col-span-4 lg:col-span-2",
+     "device": "laptop"
     }
    ]
   },
@@ -174,7 +181,8 @@
      "w": 1170,
      "h": 930,
      "alt": "Approved: every step ticked",
-     "span": "col-span-4 lg:col-span-1"
+     "span": "col-span-4 lg:col-span-1",
+     "device": "card"
     }
    ]
   },
@@ -187,28 +195,32 @@
      "w": 714,
      "h": 376,
      "alt": "The month's record: due date, approved, plant and how often it repeats",
-     "span": "col-span-4 lg:col-span-1"
+     "span": "col-span-4 lg:col-span-1",
+     "device": "card"
     },
     {
      "f": "23-record-steps-zoom",
      "w": 1200,
      "h": 852,
      "alt": "Who did each step and when, with the files and the check",
-     "span": "col-span-4 lg:col-span-2"
+     "span": "col-span-4 lg:col-span-2",
+     "device": "card"
     },
     {
      "f": "24-record-approval",
      "w": 662,
      "h": 392,
      "alt": "Approved, with the time and on time",
-     "span": "col-span-2 lg:col-span-1"
+     "span": "col-span-2 lg:col-span-1",
+     "device": "card"
     },
     {
      "f": "25-due-dates",
      "w": 760,
      "h": 512,
      "alt": "The due dates: this month approved, the next one already open",
-     "span": "col-span-2 lg:col-span-1"
+     "span": "col-span-2 lg:col-span-1",
+     "device": "card"
     }
    ]
   }

@@ -7,18 +7,18 @@
  "link": "https://inlandpower.in",
  "lead": [
   {
-   "f": "02-reports-clearances",
+   "f": "00-home-tour",
    "w": 1600,
    "h": 1000,
-   "alt": "The reports page on a laptop: clearances listed by company, in navy on a pale sky ground",
+   "alt": "The home page on a laptop, then the menu to the thermal plant page and to reports and downloads",
    "span": "col-span-4 lg:col-span-3",
    "clip": true
   },
   {
-   "f": "01-reports-clearances-phone",
+   "f": "00-home-tour-phone",
    "w": 640,
    "h": 1200,
-   "alt": "The same reports page on a phone",
+   "alt": "The home page on a phone, then the menu to the thermal plant page",
    "span": "col-span-2 lg:col-span-1",
    "clip": true
   }

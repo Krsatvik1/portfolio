@@ -1,5 +1,5 @@
 <script>
-  import Clip from "$lib/components/Clip.svelte";
+  import Shot from "$lib/components/Shot.svelte";
   // One case page in the site's grid, from plain data (used by the Inland pages).
   // Order follows Blown and BeanWise: header, the work in use, roles, the client's problem, roadmap, research,
   // design, the parts as built, developing. Every picture is a still from the review board, shown whole.
@@ -29,7 +29,6 @@
     if (im.w < 1000) return "col-span-4 lg:col-span-2";
     return "col-span-4 lg:col-span-3";
   };
-  const src = (im) => `/inland/${c.dir}/${im.f}.webp`;
   // a picture marked clip plays a recording instead: <f>.mp4 with <f>.webp as its first frame
   const clip = (im) => `/inland/${c.dir}/${im.f}`;
 </script>
@@ -67,13 +66,7 @@
 <!-- the work in use -->
 <div class="col-span-4 grid grid-cols-4 items-start mt-[15dvi] lg:mt-[5dvi]">
   {#each c.lead as im}
-    {#if im.clip}
-      <Clip src={clip(im)} alt={im.alt} overide={span(im)} ratio="{im.w}/{im.h}" />
-    {:else}
-      <figure class="{borderAll} {span(im)} bg-stone-100">
-        <img class="block w-full h-auto" src={src(im)} width={im.w} height={im.h} alt={im.alt} loading="lazy" />
-      </figure>
-    {/if}
+    <Shot {im} base={clip(im)} span={span(im)} />
   {/each}
 </div>
 {#if c.leadNote}
@@ -188,13 +181,7 @@
   <Body label={c.direction.text} sm_col_span="4" lg_col_span="2" text_col="col-span-1" height="h-auto lg:min-h-[12dvi]" align="content-center" overide="lg:mt-[5dvi]" />
   <div class="col-span-4 grid grid-cols-4 items-start">
     {#each c.direction.images || [] as im}
-      {#if im.clip}
-        <Clip src={clip(im)} alt={im.alt} overide={span(im)} ratio="{im.w}/{im.h}" />
-      {:else}
-        <figure class="{borderAll} {span(im)} bg-stone-100">
-          <img class="block w-full h-auto" src={src(im)} width={im.w} height={im.h} alt={im.alt} loading="lazy" />
-        </figure>
-      {/if}
+      <Shot {im} base={clip(im)} span={span(im)} />
     {/each}
   </div>
 {/if}
@@ -225,13 +212,7 @@
 {#if c.system.images}
   <div class="col-span-4 grid grid-cols-4 items-start">
     {#each c.system.images as im}
-      {#if im.clip}
-        <Clip src={clip(im)} alt={im.alt} overide={span(im)} ratio="{im.w}/{im.h}" />
-      {:else}
-        <figure class="{borderAll} {span(im)} bg-stone-100">
-          <img class="block w-full h-auto" src={src(im)} width={im.w} height={im.h} alt={im.alt} loading="lazy" />
-        </figure>
-      {/if}
+      <Shot {im} base={clip(im)} span={span(im)} />
     {/each}
   </div>
 {/if}
@@ -245,13 +226,7 @@
   <Body label={part.text} sm_col_span="4" lg_col_span="2" text_col="col-span-1" height="h-auto lg:min-h-[10dvi]" align="content-center" />
   <div class="col-span-4 grid grid-cols-4 items-start">
     {#each part.images as im}
-      {#if im.clip}
-        <Clip src={clip(im)} alt={im.alt} overide={span(im)} ratio="{im.w}/{im.h}" />
-      {:else}
-        <figure class="{borderAll} {span(im)} bg-stone-100">
-          <img class="block w-full h-auto" src={src(im)} width={im.w} height={im.h} alt={im.alt} loading="lazy" />
-        </figure>
-      {/if}
+      <Shot {im} base={clip(im)} span={span(im)} />
     {/each}
   </div>
 {/each}
