@@ -1,4 +1,5 @@
 <script>
+  import { lazyVideo } from "$lib/lazyVideo.js";
   import { borderAll } from "$lib/commonClasses.js";
   import Journey from "$lib/components/Journey.svelte";
   import Title from "$lib/components/Title.svelte";
@@ -28,6 +29,12 @@
     { hex: "#291305", name: "Deep espresso", ink: "#F1F1F1" },
     { hex: "#262626", name: "Ink", ink: "#F1F1F1" },
   ];
+  // the three faces, each shown set in itself (rendered from the brand's own fonts)
+  const faces = [
+    { id: "display", role: "Display", face: "Handshake", sample: "Become BeanWise", w: "100%", note: "Handshake for the voice, hand-drawn and chunky." },
+    { id: "label", role: "Labels", face: "Outfit", sample: "See our new courses", w: "100%", note: "Outfit in tracked caps for labels and buttons." },
+    { id: "body", role: "Body", face: "Urbanist", sample: "Small groups, real machines.", w: "92%", note: "Urbanist to read: course details, prices, the ticket." },
+  ];
   const stack = ["Next.js", "React", "Postgres", "Razorpay", "AWS SES", "Web Push", "GSAP", "Framer Motion"];
 </script>
 
@@ -35,12 +42,12 @@
   <title>KUMAR SATVIK | BeanWise</title>
   <meta
     name="description"
-    content="BeanWise: a course site and a booking system for a coffee school in Bengaluru. Designed and built by Kumar Satvik."
+    content="BeanWise: a live course site, and a booking system built and ready to open, for a coffee school in Bengaluru. Designed and built by Kumar Satvik."
   />
   <meta property="og:title" content="BeanWise, by Kumar Satvik" />
   <meta
     property="og:description"
-    content="A course site and a booking system for a coffee school in Bengaluru: people pick a date and pay, the office sees who is coming."
+    content="A live course site and a booking system ready to open, for a coffee school in Bengaluru: people pick a date and pay, the office sees who is coming."
   />
 </svelte:head>
 
@@ -52,12 +59,12 @@
     <div
       class="flex-col p-[5dvi] py-[10dvi] lg:p-[2dvi] justify-center gap-[4dvi] lg:gap-[1.5dvi] flex col-span-2 lg:col-span-3"
     >
-      <div class="text-cap_sm lg:text-cap_lg font-bold uppercase">Website / Booking / Office Studio</div>
-      <div class="text-h1_sm lg:text-h1_lg font-['ringold-sans']">BeanWise: A Coffee School That Sells Its Own Seats</div>
+      <div class="text-cap_sm lg:text-cap_lg font-bold uppercase">Website / Booking / Office App / Site Live</div>
+      <div class="text-h1_sm lg:text-h1_lg font-['ringold-sans']">BeanWise: A Coffee School Ready to Sell Its Own Seats</div>
       <p class="text-base_sm lg:text-base_lg lg:max-w-[34dvi]">
-        BeanWise runs small coffee classes in its own lab in Bengaluru. I designed and built their course site, then
-        the booking system behind it: people pick a date and pay for their seat, and the office sees who is coming.
-        The brand came from Orange & Teal; my job was to make it work on a screen.
+        BeanWise runs small coffee classes in its own lab in Bengaluru. I designed and built their course site, which
+        is live, and the booking system that opens next: people pick a date and pay for their seat, and the office sees
+        who is coming. The brand came from Orange & Teal; my job was to make it work on a screen.
       </p>
     </div>
     <div class="h-full flex flex-col justify-end col-span-2 lg:col-span-1">
@@ -89,19 +96,28 @@
   alt="The courses page on a laptop: each course on sale with its next date and the seats left"
   overide="col-span-4 lg:col-span-3 aspect-[16/10] lg:aspect-auto lg:h-[42dvi] mt-[15dvi] lg:mt-[5dvi]"
 />
-<Clip
-  src="/beanwise/home"
-  alt="The home page on a phone: Become BeanWise, the red See our new courses button, and the mascot"
-  overide="col-span-2 lg:col-span-1 aspect-[640/1168] lg:aspect-auto lg:h-[42dvi] lg:mt-[5dvi]"
+<!-- on a phone the two phone recordings share a row; from lg they join the page grid -->
+<div class="col-span-4 grid grid-cols-2 lg:contents">
+  <Clip
+    src="/beanwise/home"
+    alt="The home page on a phone: Become BeanWise, the red See our new courses button, and the mascot"
+    overide="col-span-1 aspect-[640/1168] lg:aspect-auto lg:h-[42dvi] lg:mt-[5dvi]"
+  />
+  <Clip
+    src="/beanwise/course"
+    alt="A course page on a phone, scrolling to its dates"
+    overide="col-span-1 aspect-[640/1168] lg:hidden"
+  />
+</div>
+<Body
+  label="Recordings of the booking side as built, with sample people. It opens to the public once BeanWise's payment account is live."
+  sm_col_span="4"
+  lg_col_span="3"
+  text_col="col-span-1"
+  height="h-auto lg:h-[5dvi]"
+  align="content-center"
+  overide="lg:col-start-1"
 />
-<Clip
-  src="/beanwise/course"
-  alt="A course page on a phone, scrolling to its dates"
-  overide="col-span-2 aspect-[640/1168] lg:hidden"
-/>
-<p class="col-span-4 lg:col-span-2 lg:col-start-1 py-[3dvi] lg:py-[0.8dvi] text-cap_sm lg:text-cap_lg font-bold uppercase text-stone-500">
-  Recordings of the built booking version, on sample people. Not released yet.
-</p>
 
 <!-- roles -->
 <div class="lg:mt-[5dvi] flex lg:hidden mt-[15dvi] w-fit col-span-4">
@@ -115,7 +131,7 @@
   sm_col_span="4"
   lg_col_span="1"
   height="h-[15dvi] lg:h-[5dvi]"
-  overide="lg:mt-[5dvi]"
+  overide="lg:mt-[5dvi] lg:col-start-1"
 />
 <div class="lg:mt-[5dvi] lg:flex hidden">
   <IconBox><svelte:component this={research} /></IconBox>
@@ -124,7 +140,7 @@
 </div>
 <Body
   overide="lg:col-start-1"
-  label="Sized the market and mapped who takes a coffee class, then scoped booking with the client: BeanWise takes the payment itself, nobody scans a ticket, and the office only records what it did."
+  label="Sized the market and mapped who takes a coffee class, then scoped booking with the client."
   sm_col_span="4"
   lg_col_span="1"
   text_col="col-span-1"
@@ -133,7 +149,7 @@
   height="h-auto lg:min-h-[10dvi]"
 />
 <Body
-  label="Took Orange & Teal's brand book to the web: the course site, a five-question course finder, the checkout and the ticket, and a quieter studio for the office. The booking deck was designed in Paper and approved on 19 August."
+  label="Took Orange & Teal's brand book to the web: the course site, a five-question course finder, the checkout and the ticket, and BeanWise Studio, the office's own app."
   sm_col_span="4"
   lg_col_span="1"
   text_col="col-span-1"
@@ -142,7 +158,7 @@
   height="h-auto lg:min-h-[10dvi]"
 />
 <Body
-  label="Built it in Next.js on Postgres, with Razorpay payments, sign-in by emailed code, reminders and push alerts, in seven rounds with review and QA after each."
+  label="Built it in Next.js on Postgres, with Razorpay payments, sign-in by emailed code, reminders and push alerts."
   sm_col_span="4"
   lg_col_span="1"
   text_col="col-span-1"
@@ -220,7 +236,7 @@
   overide="lg:col-start-1 mt-[15dvi] lg:mt-[5dvi]"
 />
 <Body
-  label="Orange & Teal's book set the voice: a hand-drawn display face, eight colours from paper to espresso, red dashed trails and a coffee bean in a graduation cap. On the site the hand type runs big, red is kept for the one thing to press, and the trails become paths through the page. I rigged their mascot from the SVG so it could move."
+  label="Orange & Teal's book set the voice: a hand-drawn display face, eight colours from paper to espresso, red dashed trails and a coffee bean in a graduation cap. On the site the hand type runs big, red is kept for the one thing to press, and the trails become paths through the page. On the home page the mascot turns a page of its book."
   sm_col_span="4"
   lg_col_span="2"
   text_col="col-span-1"
@@ -240,55 +256,28 @@
     loading="lazy"
   />
 </div>
-<div class="col-span-4 lg:col-span-1 grid content-start">
-  <Body
-    label="Handshake for the voice, hand-drawn and chunky."
-    sm_col_span="4"
-    lg_col_span="1"
-    text_col="col-span-1"
-    heading="true"
-    headingText="Display"
-    height="h-auto lg:h-[9dvi]"
-    align="content-center"
-  />
-  <Body
-    label="Outfit in tracked caps for labels and buttons."
-    sm_col_span="4"
-    lg_col_span="1"
-    text_col="col-span-1"
-    heading="true"
-    headingText="Labels"
-    height="h-auto lg:h-[9dvi]"
-    align="content-center"
-  />
-  <Body
-    label="Urbanist to read: course details, prices, the ticket."
-    sm_col_span="4"
-    lg_col_span="1"
-    text_col="col-span-1"
-    heading="true"
-    headingText="Body"
-    height="h-auto lg:h-[9dvi]"
-    align="content-center"
-  />
-  <Body
-    label="Caveat for the odd handwritten aside, used sparingly."
-    sm_col_span="4"
-    lg_col_span="1"
-    text_col="col-span-1"
-    heading="true"
-    headingText="Hand"
-    height="h-auto lg:h-[9dvi]"
-    align="content-center"
-  />
+<div class="col-span-4 lg:col-span-1 flex flex-col">
+  {#each faces as f}
+    <div class="{borderAll} bg-white bg-opacity-70 h-auto lg:flex-1 p-[5dvi] lg:p-[2dvi] flex flex-col justify-center gap-[3dvi] lg:gap-[0.9dvi]">
+      <p class="text-cap_sm lg:text-cap_lg font-bold uppercase">{f.role}</p>
+      <img class="block h-auto max-w-full" style="width:{f.w}" src="/beanwise/type-{f.id}.webp" alt="{f.face}: {f.sample}" loading="lazy" />
+      <p class="text-base_sm lg:text-base_lg">{f.note}</p>
+    </div>
+  {/each}
 </div>
 <div class="{borderAll} col-span-4 lg:col-span-1 bg-[#E2D6CF] flex items-center justify-center lg:h-[36dvi]">
-  <img
-    class="block w-3/4 lg:w-[85%] h-auto"
-    src="/beanwise/mascot.webp"
-    alt="The BeanWise mascot: a coffee bean in a graduation cap, reading in a cup of coffee"
-    loading="lazy"
-  />
+  <!-- the loop the live home page plays, set on this cell's cream -->
+  <video
+    class="block w-3/4 lg:w-[85%] aspect-[504/480] h-auto"
+    muted
+    loop
+    playsinline
+    preload="none"
+    poster="/beanwise/mascot.webp"
+    data-src="/beanwise/mascot.mp4"
+    aria-label="The BeanWise mascot, a coffee bean in a graduation cap, turning a page of its book in a cup of coffee"
+    use:lazyVideo
+  ></video>
 </div>
 
 <div class="mt-[15dvi] lg:mt-[5dvi] flex col-start-1 w-fit lg:w-full">
@@ -306,7 +295,7 @@
   {/each}
 </div>
 <Body
-  label="The buyer's side plays the brand at full volume. The office studio keeps the type and the red and drops the play, so a list of names and seats stays easy to read at the end of a long day."
+  label="The buyer's side plays the brand at full volume. The office app keeps the type and the red and drops the play, so a list of names and seats stays easy to read at the end of a long day."
   sm_col_span="4"
   lg_col_span="2"
   text_col="col-span-1"
@@ -337,25 +326,27 @@
   height="h-auto lg:h-[10dvi]"
   align="content-center"
 />
-<Clip
-  src="/beanwise/finder"
-  alt="The course finder on a phone: five questions, then This one fits, Manual Brewing Bootcamp, and the checkout asking for an email"
-  overide="col-span-2 lg:col-span-1 lg:col-start-1 aspect-[640/1168]"
-/>
-<Clip
-  src="/beanwise/ticket"
-  alt="The ticket on a phone: the class, date and time, two seats, the address and directions"
-  overide="col-span-2 lg:col-span-1 aspect-[640/1168]"
-/>
-<Clip
-  src="/beanwise/email"
-  alt="The booking email: You're in, with the class, the time, the place and the ticket"
-  bg="bg-white"
-  overide="hidden lg:block lg:col-span-1 aspect-[640/1168]"
-/>
-<div class="col-span-4 lg:col-span-1 grid content-start">
+<div class="col-span-4 grid grid-cols-2 lg:contents">
+  <Clip
+    src="/beanwise/finder"
+    alt="The course finder on a phone: five questions, then This one fits, Manual Brewing Bootcamp, and the checkout asking for an email"
+    overide="col-span-1 lg:col-start-1 aspect-[640/1168]"
+  />
+  <Clip
+    src="/beanwise/ticket"
+    alt="The ticket on a phone: the class, date and time, two seats, the address and directions"
+    overide="col-span-1 aspect-[640/1168]"
+  />
+  <Clip
+    src="/beanwise/email"
+    alt="The booking email: You're in, with the class, the time, the place and the ticket"
+    bg="bg-white"
+    overide="hidden lg:block lg:col-span-1 aspect-[640/1168]"
+  />
+</div>
+<div class="col-span-4 lg:col-span-1 flex flex-col">
   <Body
-    label="People take a class once or twice a year and would forget a password, so there's no account: an emailed code signs them in. Four digits for visitors, at the client's ask."
+    label="People take a class once or twice a year and would forget a password, so there's no account: a four-digit emailed code signs them in."
     sm_col_span="4"
     lg_col_span="1"
     text_col="col-span-1"
@@ -373,13 +364,13 @@
     height="h-auto"
   />
   <Body
-    label="A full class offers its next date, and anyone who loses the race for the last seat is refunded automatically."
+    label="A full class offers its next date, and anyone who loses the race for the last seat is refunded automatically by the payment service."
     sm_col_span="4"
     lg_col_span="1"
     text_col="col-span-1"
     heading="true"
     headingText="Sold out"
-    height="h-auto"
+    height="h-auto lg:flex-1"
   />
 </div>
 
@@ -396,7 +387,7 @@
   overide="lg:col-start-1"
 />
 <Body
-  label="The studio works the same on a phone and a laptop. A change on one shows on the other, and on the public site."
+  label="BeanWise Studio works the same on a phone and a laptop. A change on one shows on the other, and on the public site."
   sm_col_span="4"
   lg_col_span="3"
   text_col="col-span-1"
@@ -408,23 +399,25 @@
   alt="The studio on a laptop: the classes list, seats going from 7 of 7 to 7 of 8, and three new January dates opened"
   overide="col-span-4 lg:col-span-3 lg:col-start-1 aspect-[16/10] lg:aspect-auto lg:h-[42dvi]"
 />
-<Clip
-  src="/beanwise/studio-phone"
-  alt="The studio on the owner's phone: a sold-out alert, seats raised from 7 to 8, and a booking opened"
-  overide="col-span-2 lg:col-span-1 aspect-[640/1168] lg:aspect-auto lg:h-[42dvi]"
-/>
+<div class="col-span-4 grid grid-cols-2 lg:contents">
+  <Clip
+    src="/beanwise/studio-phone"
+    alt="The studio on the owner's phone: a sold-out alert, seats raised from 7 to 8, and a booking opened"
+    overide="col-span-1 aspect-[640/1168] lg:aspect-auto lg:h-[42dvi]"
+  />
+  <Body
+    label="Each class opens on its roll: names and seats, with nothing to tick."
+    sm_col_span="1"
+    lg_col_span="1"
+    text_col="col-span-1"
+    heading="true"
+    headingText="Who's coming"
+    height="h-auto lg:min-h-[12dvi]"
+    overide="lg:col-start-1"
+  />
+</div>
 <Body
-  label="Each class opens on its roll: names and seats, with nothing to tick. The client asked for this view by name."
-  sm_col_span="2"
-  lg_col_span="1"
-  text_col="col-span-1"
-  heading="true"
-  headingText="Who's coming"
-  height="h-auto lg:min-h-[12dvi]"
-  overide="lg:col-start-1"
-/>
-<Body
-  label="Add a class copies a row a week on. Open these 3 puts them on sale."
+  label="One tap copies a class a week later; one more puts the new dates on sale."
   sm_col_span="4"
   lg_col_span="1"
   text_col="col-span-1"
@@ -433,7 +426,7 @@
   height="h-auto lg:min-h-[12dvi]"
 />
 <Body
-  label="The studio never moves money; it records what the office did. Refund on the payment dashboard, then Mark refunded. Seats sold elsewhere are added by hand, and it won't oversell."
+  label="The app never moves money. The office refunds on the payment dashboard and marks it here; seats sold elsewhere are added by hand, and it won't oversell."
   sm_col_span="4"
   lg_col_span="1"
   text_col="col-span-1"
@@ -467,7 +460,7 @@
   <IconBox><svelte:component this={code} /></IconBox>
 </div>
 <Body
-  label="Payments confirm themselves three ways: the payment service's notice, the buyer's browser, and a check every ten minutes. Reminders go out the day before, and one switch sends every Book button back to the enquiry form. The build ran in seven rounds, each reviewed and tested before the next: 1,422 unit and 409 database tests, and a QA pass over 170+ flows that fixed 54 of 55 issues."
+  label="Payments confirm themselves three ways: the payment service's notice, the buyer's browser, and a check every ten minutes. Reminders go out the day before, and one switch sends every Book button back to the enquiry form."
   sm_col_span="4"
   lg_col_span="1"
   text_col="col-span-1"
@@ -488,7 +481,6 @@
   label="The course site is live. The booking side is built and runs on a staging host with test payments; it opens once BeanWise has its live payment account and email set up."
   sm_col_span="4"
   lg_col_span="1"
-  align="content-center"
   text_col="col-span-1"
   heading="true"
   headingText="Where it stands"
@@ -496,10 +488,9 @@
   overide="lg:mt-[10dvi]"
 />
 <Body
-  label="Open the first real dates, read every email in real Gmail and Outlook, and once seats sell, count how many people book without messaging first."
+  label="Open the first real dates and, once seats sell, count how many people book without messaging first."
   sm_col_span="4"
   lg_col_span="2"
-  align="content-center"
   text_col="col-span-1"
   heading="true"
   headingText="What I'd do next"

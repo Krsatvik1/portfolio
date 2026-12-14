@@ -19,7 +19,10 @@
   $: if (video) video.muted = !playing;
   function toggle() {
     soundOn.set(playing ? null : it.id);
-    if (!playing && video) video.play().catch(() => {});
+    if (!playing && video) {
+      if (!video.src) video.src = video.dataset.src; // asked for by hand, so it plays even with reduced motion
+      video.play().catch(() => {});
+    }
   }
 </script>
 
@@ -49,10 +52,11 @@
     href={primary}
     target={own(primary) ? undefined : "_blank"}
     rel={own(primary) ? undefined : "noopener"}
-    class="{borderAll} group block overflow-hidden bg-white"
+    class="{borderAll} group block bg-white"
     style="aspect-ratio:{it.ar}"
     aria-label={it.cap.split("\n")[0]}
   >
+    <div class="absolute inset-0 overflow-hidden">
     {#if it.img}
       <img class="block w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500" src={it.img} alt="" loading="lazy" decoding="async" />
     {:else}
@@ -68,8 +72,9 @@
         data-src="{M}{cover}.mp4"
       ></video>
     {/if}
+    </div>
   </a>
-  <div class="{borderAll} bg-white p-[4dvi] lg:p-[1.2dvi] space-y-[2dvi] lg:space-y-[0.5dvi]">
+  <div class="{borderAll} bg-white px-[5dvi] py-[4dvi] lg:px-[2dvi] lg:py-[1.2dvi] space-y-[2dvi] lg:space-y-[0.5dvi]">
     <p class="text-cap_sm lg:text-cap_lg font-bold uppercase tabular-nums">{when[0]} {when[1]} {it.year || 2026}</p>
     <p class="text-base_sm lg:text-base_lg whitespace-pre-line">{it.cap}</p>
   </div>

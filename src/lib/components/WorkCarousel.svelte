@@ -1,12 +1,15 @@
 <script>
   /**
    * Every piece of work, newest first, in one row that runs off the right edge.
-   * Cards are one grid column wide, so at rest they sit on the page's hairlines.
+   * Cards are one grid column wide (the whole width on a phone), so at rest they sit on the page's hairlines.
+ * Covers with a recording play it, muted, while the card is on screen.
    * Drag it, swipe it, or use the arrows; it stays where the hand leaves it (no snapping).
    */
   import { onMount } from "svelte";
   import { borderAll } from "$lib/commonClasses.js";
   import ArrowRight from "$lib/components/icons/arrow-right.svelte";
+  import IconBox from "$lib/components/IconBox.svelte";
+  import { lazyVideo } from "$lib/lazyVideo.js";
   export let items = [];
 
   let track;
@@ -27,7 +30,7 @@
   function step(dir) {
     const card = track.querySelector("[data-card]");
     const w = card.getBoundingClientRect().width;
-    const n = window.innerWidth >= 1024 ? 2 : 1;
+    const n = window.innerWidth >= 1024 ? 2 : 1; // two columns at a time on a laptop, one card on a phone
     track.scrollBy({ left: dir * w * n, behavior: "smooth" });
   }
 
@@ -87,36 +90,55 @@
     on:scroll={measure}
     on:pointerdown={down}
     on:click|capture={click}
-    class="flex overflow-x-auto overscroll-x-contain -mr-[10dvi] lg:-mr-[5dvi] select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden {drag ? 'cursor-grabbing' : ''}"
+    class="flex overflow-x-auto overscroll-x-contain pb-px -mr-[10dvi] lg:-mr-[5dvi] select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden {drag ? 'cursor-grabbing' : ''}"
   >
     {#each items as it, i (it.id)}
+      <!-- one grid column wide (the track bleeds past the right edge by the page's padding) -->
       <a
         data-card
         href={it.href}
         target={it.href.startsWith("/") ? undefined : "_blank"}
         rel={it.href.startsWith("/") ? undefined : "noopener"}
         draggable="false"
-        class="group shrink-0 w-[40dvi] lg:w-[22.5dvi] flex flex-col bg-white"
+        class="group shrink-0 w-[calc(100%-10dvi)] lg:w-[calc((100%-5dvi)/4)] flex flex-col bg-white"
       >
-        <div class="{borderAll} overflow-hidden aspect-[4/3] {it.dark ? 'bg-stone-900' : 'bg-white'}">
-          <img
-            src={it.cover}
-            alt=""
-            draggable="false"
-            loading={i < 5 ? "eager" : "lazy"}
-            decoding="async"
-            class="block w-full h-full {it.fit == 'contain' ? 'object-contain' : 'object-cover'} group-hover:scale-[1.06] transition-transform duration-300"
-            style="object-position:{it.pos || 'center'}"
-          />
-        </div>
-        <div class="{borderAll} flex-1 flex flex-col justify-between">
-          <div class="p-[3dvi] lg:p-[1.2dvi] space-y-[2dvi] lg:space-y-[0.6dvi]">
-            <p class="text-cap_sm lg:text-cap_lg font-bold uppercase">{it.year}</p>
-            <p class="font-['ringold-sans'] text-[length:5.2dvi] leading-[5dvi] lg:text-[length:2.1dvi] lg:leading-[2dvi] pt-[0.6dvi] lg:pt-[0.2dvi]">{it.title}</p>
-            <p class="text-[length:2.8dvi] leading-[3.2dvi] lg:text-cap_lg font-bold uppercase">{it.tags}</p>
+        <div class="{borderAll} aspect-[4/3] {it.dark ? 'bg-stone-900' : 'bg-white'}">
+          <div class="absolute inset-0 overflow-hidden">
+            {#if it.clip}
+              <video
+                class="block w-full h-full object-cover group-hover:scale-[1.06] transition-transform duration-300"
+                muted
+                loop
+                playsinline
+                preload="none"
+                poster={it.cover}
+                data-src={it.cover.replace(".webp", ".mp4")}
+                aria-hidden="true"
+                use:lazyVideo
+              ></video>
+            {:else}
+              <img
+                src={it.cover}
+                alt=""
+                draggable="false"
+                loading={i < 5 ? "eager" : "lazy"}
+                decoding="async"
+                class="block w-full h-full {it.fit == 'contain' ? 'object-contain' : 'object-cover'} group-hover:scale-[1.06] transition-transform duration-300"
+              />
+            {/if}
           </div>
-          <div class="self-end {borderAll} w-[12dvi] h-[12dvi] lg:w-[3.4dvi] lg:h-[3.4dvi] flex items-center justify-center transition-colors duration-200 group-hover:bg-stone-900 group-hover:text-white">
-            <span class="font-['ringold-sans'] text-[length:6dvi] lg:text-[length:1.7dvi] leading-[1] mt-[1dvi] lg:mt-[0.3dvi] tabular-nums">{pad(i + 1)}</span>
+        </div>
+        <div class="{borderAll} flex-1 flex flex-col justify-between bg-white bg-opacity-70">
+          <div class="px-[5dvi] py-[5dvi] lg:p-[2dvi] space-y-[2dvi] lg:space-y-[0.6dvi]">
+            <p class="text-cap_sm lg:text-cap_lg font-bold uppercase">{it.year}</p>
+            <h3 class="font-['ringold-sans'] uppercase text-h2_sm lg:text-h2_lg pt-[1dvi] lg:pt-[0.3dvi]">{it.name}</h3>
+            {#if it.line}<p class="text-base_sm lg:text-base_lg">{it.line}</p>{/if}
+            <p class="text-cap_sm lg:text-cap_lg font-bold uppercase">{it.tags}</p>
+          </div>
+          <div class="self-end lg:self-start">
+            <IconBox overide="transition-colors duration-200 group-hover:bg-stone-900 group-hover:bg-opacity-100 group-hover:text-white">
+              <p class="text-h2_sm lg:text-h2_lg font-['ringold-sans'] leading-[1] mt-[1.6dvi] lg:mt-[0.4dvi] text-center tabular-nums">{i + 1}</p>
+            </IconBox>
           </div>
         </div>
       </a>

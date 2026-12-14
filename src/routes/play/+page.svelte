@@ -1,17 +1,33 @@
 <script>
   import Title from "$lib/components/Title.svelte";
   import Body from "$lib/components/Body.svelte";
-  import IconBox from "$lib/components/IconBox.svelte";
-  import PlayIcon from "$lib/components/icons/play.svelte";
   import posts from "$lib/posts.json";
   import PlayCard from "./PlayCard.svelte";
   import { columns } from "./play.js";
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
 
   // the posts come from tools/bio/build.py (the same list as /bio), newest first
   const items = [...posts];
-  const four = columns(items, 4);
-  const two = columns(items, 2);
+  let four = columns(items, 4);
+  let two = columns(items, 2);
+
+  // Once laid out, the cards are measured and placed again by their real heights, so the columns end level.
+  async function balance() {
+    await tick();
+    const wide = matchMedia("(min-width: 1024px)").matches;
+    const root = document.querySelector(wide ? "[data-masonry='4']" : "[data-masonry='2']");
+    if (!root) return;
+    const h = {};
+    root.querySelectorAll("[data-id]").forEach((el) => (h[el.dataset.id] = el.offsetHeight));
+    if (wide) four = columns(items, 4, (it) => h[it.id]);
+    else two = columns(items, 2, (it) => h[it.id]);
+  }
+  onMount(() => {
+    balance();
+    const mq = matchMedia("(min-width: 1024px)");
+    mq.addEventListener("change", balance);
+    return () => mq.removeEventListener("change", balance);
+  });
 
   // /play#heron lands on that card in whichever layout is showing
   onMount(() => {
@@ -29,31 +45,26 @@
   <meta property="og:description" content="Short films for Instagram and X, a drawing toy and small Mac apps." />
 </svelte:head>
 
-<div class="lg:mt-[5dvi] mt-[15dvi] flex lg:hidden col-span-2">
-  <IconBox><svelte:component this={PlayIcon} /></IconBox>
-</div>
-<Title label="Play" text_size="h1" sm_col_span="2" lg_col_span="2" height="h-[30dvi] lg:h-[10dvi]" overide="lg:mt-[5dvi]" />
-<div class="lg:mt-[5dvi] hidden lg:flex items-end col-span-2">
-  <IconBox><svelte:component this={PlayIcon} /></IconBox>
-</div>
+<!-- the tab above already says Play, so the page opens on what's in it -->
+<Title label="Outside Client Work" text_size="h2" sm_col_span="2" lg_col_span="1" height="h-[20dvi] lg:h-[10dvi]" overide="mt-[15dvi] lg:mt-[5dvi]" />
 <Body
-  label="Things I make for myself, outside client work. Short films I post on Instagram and X, a toy you can draw with, and small Mac apps I use every day. Most start as a question about how an interface could feel."
+  label="Things I make for myself. Short films I post on Instagram and X, a toy you can draw with, and small Mac apps I use every day. Most start as a question about how an interface could feel."
   sm_col_span="2"
   lg_col_span="2"
   text_col="col-span-1"
   height="h-auto lg:h-[10dvi]"
   align="content-center"
-  overide="lg:col-start-1"
+  overide="lg:mt-[5dvi]"
 />
 
-<div class="hidden lg:grid col-span-4 grid-cols-4 items-start mt-[5dvi]">
+<div data-masonry="4" class="hidden lg:grid col-span-4 grid-cols-4 items-start mt-[5dvi]">
   {#each four as col}
     <div class="flex flex-col gap-[2dvi]">
       {#each col as it (it.id)}<PlayCard {it} />{/each}
     </div>
   {/each}
 </div>
-<div class="grid lg:hidden col-span-2 grid-cols-2 items-start mt-[15dvi]">
+<div data-masonry="2" class="grid lg:hidden col-span-2 grid-cols-2 items-start mt-[15dvi]">
   {#each two as col}
     <div class="flex flex-col gap-[6dvi]">
       {#each col as it (it.id)}<PlayCard {it} />{/each}

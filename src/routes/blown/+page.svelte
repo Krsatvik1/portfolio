@@ -55,6 +55,20 @@
     { id: "a6", name: "Magazine Collector" },
     { id: "a7", name: "The Monolith" },
   ];
+  // A direction's window scrolls its page top to bottom and back, like a visitor would, only while it's on screen.
+  // --end is how far the page has to travel; each window starts at a different point so they don't move in step.
+  function pageScroll(box, i) {
+    const img = box.querySelector("img");
+    const set = () => box.style.setProperty("--end", `${Math.min(0, box.clientHeight - img.offsetHeight)}px`);
+    // the travel is set again whenever the window or the page image changes size (the image may load before or after this runs)
+    const ro = new ResizeObserver(set);
+    ro.observe(box);
+    ro.observe(img);
+    box.style.setProperty("--delay", `${-i * 3.1}s`);
+    const io = new IntersectionObserver(([e]) => box.classList.toggle("is-on", e.isIntersecting), { threshold: 0.2 });
+    io.observe(box);
+    return { destroy: () => (ro.disconnect(), io.disconnect()) };
+  }
   const stack = ["Next.js", "TypeScript", "Tailwind CSS", "Framer Motion", "GSAP", "Payload CMS", "Postgres", "GA4"];
 </script>
 
@@ -313,16 +327,19 @@
   align="content-center"
   overide="lg:mt-[5dvi]"
 />
+<!-- each direction scrolls through its whole home page, slowly, while it is on screen -->
 <div class="col-span-4 grid grid-cols-2 lg:grid-cols-4">
   {#each directions as d, i}
     <div class="{borderAll} bg-[#050505] {i === 0 ? 'col-span-2 lg:row-span-2' : 'col-span-1'} flex flex-col">
-      <img
-        class="block w-full {i === 0 ? 'aspect-[16/10] lg:aspect-auto lg:flex-1 lg:min-h-0' : 'aspect-[16/10]'} object-cover object-left-top"
-        src="/blown/direction-{d.id}.webp"
-        alt="{d.name}: the home page"
-        loading="lazy"
-      />
-      <div class="{i === 0 ? '' : 'flex-1'} p-[3dvi] lg:p-[1dvi] flex justify-between items-baseline gap-[2dvi] bg-white">
+      <div class="relative overflow-hidden {i === 0 ? 'aspect-[16/10] lg:aspect-auto lg:flex-1 lg:min-h-0' : 'aspect-[16/10]'}" use:pageScroll={i}>
+        <img
+          class="dir-page absolute left-0 top-0 block w-full h-auto max-w-none"
+          src="/blown/direction-{d.id}-page.webp"
+          alt="{d.name}: the home page, top to bottom"
+          loading="lazy"
+        />
+      </div>
+      <div class="{i === 0 ? '' : 'flex-1'} px-[5dvi] py-[3dvi] lg:px-[2dvi] lg:py-[1dvi] flex justify-between items-baseline gap-[2dvi] bg-white">
         <p class="text-cap_sm lg:text-cap_lg font-bold uppercase">{d.name}</p>
         {#if i === 0}<p class="text-cap_sm lg:text-cap_lg font-bold uppercase">Chosen</p>{/if}
       </div>
@@ -466,6 +483,21 @@
 />
 
 <style>
+  .dir-page {
+    animation: dir-scroll 16s cubic-bezier(0.45, 0, 0.55, 1) var(--delay, 0s) infinite paused;
+    will-change: transform;
+  }
+  :global(.is-on) > .dir-page {
+    animation-play-state: running;
+  }
+  @keyframes dir-scroll {
+    0%, 10% { transform: translateY(0); }
+    62%, 72% { transform: translateY(var(--end, 0px)); }
+    100% { transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dir-page { animation: none; }
+  }
   .specimen {
     font-size: 11dvi;
     line-height: 10.5dvi;
