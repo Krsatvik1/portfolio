@@ -6,19 +6,21 @@
  "role": "Research, design and development",
  "lead": [
   {
-   "f": "10-fit",
-   "w": 1200,
-   "h": 693,
-   "alt": "One duty on the canvas: a row of step cards ending in the head’s approval",
+   "f": "00-build",
+   "w": 1600,
+   "h": 1000,
+   "alt": "The compliance lead builds the PF payment: the plant, the due date, two steps with who does each, then the head's approval",
    "span": "col-span-4 lg:col-span-3",
+   "clip": true,
    "device": "laptop"
   },
   {
-   "f": "19-statement",
-   "w": 900,
-   "h": 1948,
-   "alt": "The head's phone: what was sent, the approval statement, Approve and Send back",
+   "f": "00-approve",
+   "w": 640,
+   "h": 1200,
+   "alt": "The head of HR reads what was sent and approves it on a phone",
    "span": "col-span-2 lg:col-span-1",
+   "clip": true,
    "device": "phone"
   }
  ],

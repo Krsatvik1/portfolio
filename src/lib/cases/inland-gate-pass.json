@@ -6,28 +6,31 @@
  "role": "Research and design, and every build checked",
  "lead": [
   {
-   "f": "01-visitor-group-screen",
-   "w": 555,
+   "f": "00-visitor",
+   "w": 640,
    "h": 1200,
-   "alt": "The visitor's phone: a gate pass request for a crew",
+   "alt": "The visitor's phone: a crew of three, the company, then the department, whose head will approve",
    "span": "col-span-2 lg:col-span-1",
+   "clip": true,
    "device": "phone"
   },
   {
-   "f": "03w-guard-list-screen",
-   "w": 555,
-   "h": 1200,
-   "alt": "The guard's list of who is expected at the gate",
-   "span": "col-span-2 lg:col-span-1",
-   "device": "phone"
+   "f": "00-head",
+   "w": 1600,
+   "h": 1000,
+   "alt": "The department head opens the crew's request, marks protective equipment, says who meets them, adds a note and approves all three",
+   "span": "col-span-4 lg:col-span-2 order-last lg:order-none",
+   "clip": true,
+   "device": "laptop"
   },
   {
-   "f": "02-head-desk-list",
-   "w": 1200,
-   "h": 564,
-   "alt": "The department head's desk: requests waiting on them",
-   "span": "col-span-4 lg:col-span-2",
-   "device": "card"
+   "f": "00-guard",
+   "w": 640,
+   "h": 1200,
+   "alt": "The guard scans the crew's pass at the gate and lets them in",
+   "span": "col-span-2 lg:col-span-1",
+   "clip": true,
+   "device": "phone"
   }
  ],
  "roles": [

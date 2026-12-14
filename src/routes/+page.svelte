@@ -96,8 +96,8 @@
   const digitalIntakeInteraction = createMouseInteraction();
   // the Inland Power work: the website as its own section, the two staff apps side by side under it
   const inlandApps = [
-    { href: "/inland-gate-pass", title: "INLAND GATE PASS: ONE PASS PER CREW", tags: "Web App / Gate Pass / QR / Live", img: "/work/inland-gate-pass.webp", alt: "The gate pass on three phones: the visitor's request, the guard's list for the day, and a crew being let in" },
-    { href: "/inland-compliance", title: "INLAND COMPLIANCE: LEGAL DUTIES SET UP ONCE", tags: "Web App / Legal Duties / Approvals", img: "/work/inland-compliance.webp", alt: "One legal duty on the canvas: a row of step cards ending in the head's approval" },
+    { href: "/inland-gate-pass", title: "INLAND GATE PASS: ONE PASS PER CREW", tags: "Web App / Gate Pass / QR / Live", img: "/work/inland-gate-pass.webp", clip: true, alt: "The department head reads a crew's gate pass request, marks protective equipment and approves all three" },
+    { href: "/inland-compliance", title: "INLAND COMPLIANCE: LEGAL DUTIES SET UP ONCE", tags: "Web App / Legal Duties / Approvals", img: "/work/inland-compliance.webp", clip: true, alt: "The compliance lead builds a legal duty as steps on the canvas, each with who does it, ending in the head's approval" },
   ].map((a) => ({ ...a, ia: createMouseInteraction(), sec: null, anim: null }));
   const inlandInteraction = createMouseInteraction();
   let inlandSectionRef;
@@ -374,14 +374,28 @@
       <!-- the clip sits inside the box, so the box keeps its right and bottom lines -->
       <div class="{borderAll} bg-[#F0F5FB] aspect-video">
         <div class="absolute inset-0 overflow-hidden">
-          <img
-            class="block w-full h-full object-cover group-hover:scale-[1.06] transition-all duration-200"
-            src={a.img}
-            alt={a.alt}
-            width="1280"
-            height="720"
-            loading="lazy"
-          />
+          {#if a.clip}
+            <video
+              class="block w-full h-full object-cover group-hover:scale-[1.06] transition-all duration-200"
+              muted
+              loop
+              playsinline
+              preload="none"
+              poster={a.img}
+              data-src={a.img.replace(".webp", ".mp4")}
+              aria-label={a.alt}
+              use:lazyVideo
+            ></video>
+          {:else}
+            <img
+              class="block w-full h-full object-cover group-hover:scale-[1.06] transition-all duration-200"
+              src={a.img}
+              alt={a.alt}
+              width="1280"
+              height="720"
+              loading="lazy"
+            />
+          {/if}
         </div>
       </div>
       <div class="{borderAll} relative block bg-opacity-70 h-[60dvi] lg:h-[20dvi] bg-white">
