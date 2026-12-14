@@ -20,28 +20,28 @@
   // Journey 1 from the research (docs/research in the Blown repo); its fifth stage was the interstitial, now gone
   const explorer = [
     {
-      name: "The hero",
+      name: "The first screen",
       doing: "Lands on the first screen and is asked to find the nearest salon.",
       thinking: "Which Blown is most convenient for my visit today?",
-      built: "Share a location and the page moves on to the salons. Without it, scrolling stays manual.",
+      built: "Sharing a location takes them straight to the salons.",
     },
     {
       name: "The salons",
       doing: "Scrolls the salon cards and reads what each one is known for.",
       thinking: "Indiranagar is closest to me.",
-      built: "The closest salon, or the flagship, is the highlighted card.",
+      built: "The closest salon is highlighted, or the flagship if no location was shared.",
     },
     {
       name: "A salon",
       doing: "Opens a salon to see its artists and its menu.",
       thinking: "The menu is clear and premium.",
-      built: "On a phone the salon opens full screen, with no page reload.",
+      built: "On a phone the salon opens full screen over the page.",
     },
     {
       name: "Book",
-      doing: "Picks Book or a WhatsApp chat from the bar that stays on screen.",
+      doing: "Picks Book or WhatsApp.",
       thinking: "I'll chat to the specialist first, then secure my slot.",
-      built: "Book and WhatsApp stay pinned at the bottom of the screen.",
+      built: "Book and WhatsApp stay at the bottom of the open salon.",
     },
   ];
 
@@ -119,12 +119,12 @@
   <title>KUMAR SATVIK | Blown</title>
   <meta
     name="description"
-    content="Blown: a website and a phone-first CMS for four premium salons in Bengaluru. Designed and built solo by Kumar Satvik."
+    content="Blown: a site that feels luxurious for four premium salons in Bengaluru, and a CMS the team runs from a phone. Researched, designed and built by Kumar Satvik."
   />
   <meta property="og:title" content="Blown, by Kumar Satvik" />
   <meta
     property="og:description"
-    content="A website and a phone-first CMS for four premium salons in Bengaluru. Designed and built solo."
+    content="A site that feels luxurious for four premium salons in Bengaluru, and a CMS the team runs from a phone."
   />
 </svelte:head>
 
@@ -137,16 +137,14 @@
       class="flex-col p-[5dvi] py-[10dvi] lg:p-[2dvi] justify-center gap-[4dvi] lg:gap-[1.5dvi] flex col-span-2 lg:col-span-3"
     >
       <div class="text-cap_sm lg:text-cap_lg font-bold uppercase">Website / CMS / Analytics / Live</div>
-      <div class="text-h1_sm lg:text-h1_lg font-['ringold-sans']">Blown: Four Salons, One Site</div>
+      <div class="text-h1_sm lg:text-h1_lg font-['ringold-sans']">Blown: Site That Feels Luxurious</div>
       <p class="text-base_sm lg:text-base_lg lg:max-w-[32dvi]">
-        Blown runs four premium salons in Bengaluru. They had moved their brand upmarket and needed a site to match.
-        The brief: make a ₹2,599 haircut worth booking from a phone, and let a team with no web developer run the site
-        themselves. I did it solo, from research to the last deploy.
+        Blown runs four premium salons in Bengaluru. A women's haircut there costs up to ₹2,599, and most visitors come to the site on a phone. I built a site that makes that price feel worth booking, and a CMS the team runs from their phones.
       </p>
     </div>
     <div class="h-full flex flex-col justify-end col-span-2 lg:col-span-1">
-      <Title label="Team" text_size="h2" sm_col_span="2" lg_col_span="1" height="h-[15dvi] lg:h-[5dvi]" marginT={true} />
-      <Body label="Solo, end to end" sm_col_span="2" lg_col_span="1" text_col="col-span-1" height="h-[15dvi] lg:h-[5dvi]" />
+      <Title label="Role" text_size="h2" sm_col_span="2" lg_col_span="1" height="h-[15dvi] lg:h-[5dvi]" marginT={true} />
+      <Body label="Research, design and build" sm_col_span="2" lg_col_span="1" text_col="col-span-1" height="h-[15dvi] lg:h-[5dvi]" />
       <a
         href="https://blown.co.in"
         target="_blank"
@@ -184,7 +182,7 @@
 </div>
 <Body
   overide="lg:col-start-1"
-  label="Read the client's brief and old content, then mapped three journeys: a first-time visitor, a regular, and someone who only comes to shop."
+  label="Read Blown's brief and old content, then wrote down how three kinds of visitor use the site: someone new, a regular, and someone who only shops."
   sm_col_span="4"
   lg_col_span="1"
   text_col="col-span-1"
@@ -193,7 +191,7 @@
   height="h-auto lg:min-h-[10dvi]"
 />
 <Body
-  label="Explored five art directions for the home page, locked Cinematic Dark on the brand's platinum and black, and designed for the phone, where most visitors arrive."
+  label="Designed five looks for the home page in Blown's platinum and black, chose Cinematic Dark, and fitted it to the phone, where most visitors are."
   sm_col_span="4"
   lg_col_span="1"
   text_col="col-span-1"
@@ -202,7 +200,7 @@
   height="h-auto lg:min-h-[10dvi]"
 />
 <Body
-  label="Built it in Next.js with Payload CMS inside the app, tracked every booking tap, deployed it, and handed the team a written guide."
+  label="Built the site and the CMS, set up the analytics, put it live, and wrote the team a guide to running it."
   sm_col_span="4"
   lg_col_span="1"
   text_col="col-span-1"
@@ -224,9 +222,7 @@
   class="col-span-4 lg:col-span-2 h-auto lg:h-[10dvi] {borderAll} lg:mt-[5dvi] text-base_sm lg:text-base_lg p-[5dvi] lg:p-[2dvi] flex items-center bg-white bg-opacity-70"
 >
   <p>
-    Four salons, one brand, and three places to send people: the salons on the site, bookings on Fresha, products on
-    Shopify. Most visitors arrive on a phone, the menu runs to dozens of services, and the offers change every month,
-    with no one in-house to update the site.
+    Booking happens on Fresha and products sell on Shopify, so the site has to send people to both. The menu runs past twenty categories, the offers change every month, and no one on the team builds websites.
   </p>
 </div>
 
@@ -235,7 +231,7 @@
   <IconBox><svelte:component this={route} /></IconBox>
 </div>
 <Body
-  label="About five weeks from the first commit to a live, tracked site, then one change request in June."
+  label="About five weeks from research to launch, then Book and WhatsApp added to the menu in June."
   sm_col_span="4"
   lg_col_span="1"
   text_col="col-span-1"
@@ -252,8 +248,8 @@
 <Journey label="Research" step="1" date="Mar 20 - Mar 27" overide="lg:col-start-1" />
 <Journey label="Directions and Design System" step="2" date="Mar 28 - Mar 29" />
 <Journey label="Build and CMS" step="3" date="Mar 30 - Apr 10" />
-<Journey label="Tracking and SEO" step="4" date="Apr 21 - Apr 23" />
-<Journey label="Change Request" step="5" date="Jun 2" />
+<Journey label="Analytics and SEO" step="4" date="Apr 21 - Apr 23" />
+<Journey label="Book and WhatsApp on the Menu" step="5" date="Jun 2" />
 
 <!-- research -->
 <div class="col-start-1 mt-[30dvi] lg:mt-[10dvi]">
@@ -275,16 +271,16 @@
     class="list-decimal list-inside text-base_sm lg:text-base_lg font-bold space-y-[1dvi] lg:space-y-[0.5dvi] mt-[2dvi] lg:mt-0 lg:columns-2"
   >
     <li>Brief and existing content</li>
-    <li>Three user journeys</li>
-    <li>Information architecture</li>
-    <li>Scroll behaviour study</li>
+    <li>Three kinds of visitor</li>
+    <li>What goes on each page</li>
+    <li>How the home page scrolls</li>
   </ol>
 </div>
 <div class="mt-[15dvi] lg:mt-[5dvi] flex col-start-1 w-fit lg:w-auto">
   <IconBox><svelte:component this={flow1} /></IconBox>
 </div>
 <Title
-  label="First-time Explorer"
+  label="First-time Visitor"
   text_size="cap"
   sm_col_span="4"
   lg_col_span="1"
@@ -292,7 +288,7 @@
   overide="lg:col-start-1"
 />
 <Body
-  label="Each journey maps what the visitor does and thinks at every stage, and what each screen has to earn. The home page is built around the first-time explorer."
+  label="For each kind of visitor I wrote down what they do at each step, and what the design does for them. The home page follows the first-time visitor."
   sm_col_span="4"
   lg_col_span="3"
   text_col="col-span-1"
@@ -304,7 +300,7 @@
     <div class="p-[5dvi] lg:p-[2dvi] space-y-[2dvi] lg:space-y-[0.8dvi]">
       <p class="text-cap_sm lg:text-cap_lg font-bold uppercase">{st.name}</p>
       <p class="text-base_sm lg:text-base_lg">{st.doing}</p>
-      <p class="text-base_sm lg:text-base_lg text-stone-500">“{st.thinking}”</p>
+      
       <p class="text-base_sm lg:text-base_lg"><b>Design:</b> {st.built}</p>
     </div>
     <div class="self-end">
@@ -315,23 +311,23 @@
   </div>
 {/each}
 <Body
-  label="Knows what they want. Book Now sits beside the main path and goes straight to Fresha or WhatsApp, so a regular never has to browse."
+  label="Knows what they want. Book is on the first screen and in the side menu, and goes straight to Fresha."
   sm_col_span="4"
   lg_col_span="2"
   text_col="col-span-1"
   heading="true"
-  headingText="Returning loyalist"
+  headingText="Returning regular"
   height="h-auto lg:min-h-[8dvi]"
   align="content-center"
   overide="lg:col-start-1 mt-[15dvi] lg:mt-[5dvi]"
 />
 <Body
-  label="Only wants to restock. A Restock pill stays on every screen and opens the shop, so a product never waits behind a booking."
+  label="Only comes to buy products. A Shop button stays on every screen and opens the shop."
   sm_col_span="4"
   lg_col_span="2"
   text_col="col-span-1"
   heading="true"
-  headingText="Retail-only shopper"
+  headingText="Shopper"
   height="h-auto lg:min-h-[8dvi]"
   align="content-center"
   overide="lg:mt-[5dvi]"
@@ -362,7 +358,7 @@
   overide="lg:col-start-1 mt-[15dvi] lg:mt-[5dvi]"
 />
 <Body
-  label="Five art directions for the home page, all on the client's platinum and black. Cinematic Dark won: the photographs carry the luxury, the type stays thin, and Book sits on the first screen."
+  label="Five looks for the home page, all in Blown's platinum and black. I chose Cinematic Dark: big photos fill the screen on near-black, the type stays thin, and things move when you tap them."
   sm_col_span="4"
   lg_col_span="2"
   text_col="col-span-1"
@@ -400,7 +396,7 @@
   overide="lg:col-start-1 mt-[15dvi] lg:mt-[5dvi]"
 />
 <Body
-  label="Blown's brief was platinum on black. The system keeps to one typeface, Inter in three weights, and one colour stepped by opacity, so menus, prices and photos all sit in the same dark."
+  label="One typeface, Inter, in three weights. One colour, Blown's platinum, at six strengths on near-black. Every menu, price and button uses only these."
   sm_col_span="4"
   lg_col_span="2"
   text_col="col-span-1"
@@ -461,9 +457,9 @@
   />
 </div>
 <div class="col-span-4 lg:col-span-3 grid grid-cols-4 lg:grid-cols-3 lg:grid-rows-[10dvi_1fr] content-start">
-  <Title label="The Menu" text_size="h2" sm_col_span="4" lg_col_span="1" height="h-[20dvi] lg:h-full" />
+  <Title label="The Full Menu With Book and WhatsApp" text_size="h2" sm_col_span="4" lg_col_span="1" height="h-[20dvi] lg:h-full" />
   <Body
-    label="The menu runs to more than twenty categories, priced by hair length. On a phone it filters in place, and Book and WhatsApp stay pinned under it. 1,580 visitors used the filters, 8,199 times."
+    label="More than twenty categories, with prices by hair length or by stylist. Filters narrow it down, and Book and WhatsApp stay under it. 1,580 visitors used the filters, 8,199 times in all."
     sm_col_span="4"
     lg_col_span="2"
     text_col="col-span-1"
@@ -471,12 +467,12 @@
     align="content-center"
   />
   <Body
-    label="Book is on the first screen, and Book and WhatsApp are on every salon, the menu, the sidebar and the footer, with Call in the footer. Over six months that came to 2,761 Book taps, 536 WhatsApp and 69 calls."
+    label="Book is on the first screen. Book and WhatsApp are in the side menu, each salon, the menu and the footer, and Call is in the footer too. In six months: 2,761 taps on Book, 536 on WhatsApp and 69 calls."
     sm_col_span="4"
     lg_col_span="2"
     text_col="col-span-1"
     heading="true"
-    headingText="Book on every surface"
+    headingText="Book in five places"
     height="h-auto lg:h-[15dvi]"
     align="content-center"
   />
@@ -498,7 +494,7 @@
   <IconBox><svelte:component this={code} /></IconBox>
 </div>
 <Body
-  label="The CMS lives inside the site. From a phone, the team edits salons, hours, menus, artists, the monthly edit, hero media, SEO and the legal pages, with a guide written for them. Every Book, WhatsApp and Call tap is tracked with the salon, artist or product it came from."
+  label="The CMS is built into the site, so the team edits salons, menus, artists, offers and photos from a phone and publishes in one step."
   sm_col_span="4"
   lg_col_span="1"
   text_col="col-span-1"
@@ -511,21 +507,7 @@
   {#each stack as s}<p>{s}</p>{/each}
 </div>
 
-<!-- learned -->
-<div class="mt-[30dvi] lg:mt-[10dvi] flex justify-end w-fit lg:w-full">
-  <IconBox><svelte:component this={learn} /></IconBox>
-</div>
-<Body
-  label="GA was never told which taps count as a booking, so its own funnel reads every booking as a drop-off. Every number here comes from the raw taps instead. Next: tell GA that Book, WhatsApp and Call are the goals, and pull Fresha's bookings, so taps can be read as bookings."
-  sm_col_span="4"
-  lg_col_span="2"
-  align="content-center"
-  text_col="col-span-1"
-  heading="true"
-  headingText="What I'd do next"
-  height="h-auto lg:h-[10dvi]"
-  overide="lg:mt-[10dvi]"
-/>
+
 
 <style>
   .dir-page {

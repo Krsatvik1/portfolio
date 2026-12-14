@@ -94,6 +94,14 @@
   const beanwiseInteraction = createMouseInteraction();
   const blownInteraction = createMouseInteraction();
   const digitalIntakeInteraction = createMouseInteraction();
+  // the Inland Power work: the website as its own section, the two staff apps side by side under it
+  const inlandApps = [
+    { href: "/inland-gate-pass", title: "INLAND GATE PASS: ONE PASS PER CREW", tags: "Web App / Gate Pass / QR / Live", img: "/work/inland-gate-pass.webp", alt: "The gate pass on three phones: the visitor's request, the guard's list for the day, and a crew being let in" },
+    { href: "/inland-compliance", title: "INLAND COMPLIANCE: LEGAL DUTIES SET UP ONCE", tags: "Web App / Legal Duties / Approvals", img: "/work/inland-compliance.webp", alt: "One legal duty on the canvas: a row of step cards ending in the head's approval" },
+  ].map((a) => ({ ...a, ia: createMouseInteraction(), sec: null, anim: null }));
+  const inlandInteraction = createMouseInteraction();
+  let inlandSectionRef;
+  let inlandAnimateRef;
   const invstTradeInteraction = createMouseInteraction();
   const britInfotechInteraction = createMouseInteraction();
   const massiveWorksInteraction = createMouseInteraction();
@@ -251,7 +259,7 @@
         <div
           class=" text-stone-900 pt-[0.7dvi] text-h1_sm lg:text-h1_lg font-normal font-['ringold-sans']"
         >
-          BLOWN: FOUR SALONS, ONE SITE
+          BLOWN: SITE THAT FEELS LUXURIOUS
         </div>
         <div
           class=" text-stone-900 text-cap_sm lg:text-cap_lg font-bold uppercase"
@@ -285,6 +293,105 @@
     </div>
   </div>
 </a>
+<a
+  href="/inland-power"
+  bind:this={inlandSectionRef}
+  on:mouseover={() => {
+    inlandInteraction.mouseover();
+    inlandInteraction.bind(inlandSectionRef, inlandAnimateRef);
+  }}
+  on:mouseout={inlandInteraction.mouseout}
+  on:mousemove={inlandInteraction.mousemove}
+  on:focus={inlandInteraction.mouseover}
+  on:blur={inlandInteraction.mouseover}
+  class="col-span-4 mt-[15dvi] lg:mt-[5dvi] lg:grid-cols-2 grid group"
+>
+  <div class="{borderAll} lg:h-[35dvi] h-[75dvi] bg-white">
+    <div class="h-full w-full overflow-hidden flex items-center justify-center">
+      <!-- the live site in a hairline laptop, drawn like Blown's -->
+      <div class="w-[78%] lg:w-[68%] group-hover:scale-[1.06] transition-all duration-200">
+        <div class="border border-stone-900 border-b-0 rounded-t-[1.6dvi] lg:rounded-t-[0.7dvi] p-[2dvi] pb-[2.4dvi] lg:p-[0.7dvi] lg:pb-[0.9dvi] bg-white">
+          <img
+            class="block w-full aspect-video object-cover object-top border border-stone-900 bg-[#F0F5FB]"
+            src="/work/inland-power.webp"
+            width="1280"
+            height="720"
+            alt="Inland Power's reports page on a laptop: clearances listed by company"
+            loading="lazy"
+          />
+        </div>
+        <div class="relative -mx-[3.2%] h-[2dvi] lg:h-[0.8dvi] border border-stone-900 rounded-b-[1.6dvi] lg:rounded-b-[0.7dvi] bg-white">
+          <span class="absolute left-1/2 -translate-x-1/2 -top-px w-[14%] h-[45%] border border-t-0 border-stone-900 rounded-b-[0.6dvi]"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="{borderAll} relative block bg-opacity-70 h-[60dvi] lg:h-[30dvi] bg-white">
+      <div class="bg-black h-full transition-all z-0 duration-500 w-full absolute bottom-0 left-0"></div>
+      <div
+        bind:this={inlandAnimateRef}
+        class="px-[5dvi] lg:px-[2dvi] max-w-[80dvi] flex-col justify-center h-full items-start gap-[4dvi] lg:gap-[1.5dvi] inline-flex relative z-10 bg-white"
+      >
+        <div class=" text-stone-900 text-cap_sm lg:text-cap_lg font-bold uppercase">2026</div>
+        <div class=" text-stone-900 pt-[0.7dvi] text-h1_sm lg:text-h1_lg font-normal font-['ringold-sans']">
+          INLAND POWER: ONE SITE IN TWO LANGUAGES
+        </div>
+        <div class=" text-stone-900 text-cap_sm lg:text-cap_lg font-bold uppercase">Website / CMS / Hindi / Live</div>
+      </div>
+    </div>
+    <div class="flex w-fit">
+      <IconBox>
+        <svelte:component this={research} />
+      </IconBox>
+      <IconBox>
+        <svelte:component this={brush} />
+      </IconBox>
+      <IconBox>
+        <svelte:component this={code} />
+      </IconBox>
+    </div>
+  </div>
+</a>
+<div class="col-span-4 grid lg:grid-cols-2 mt-[15dvi] lg:mt-[5dvi] gap-y-[15dvi] lg:gap-y-0">
+  {#each inlandApps as a}
+    <a
+      href={a.href}
+      bind:this={a.sec}
+      on:mouseover={() => {
+        a.ia.mouseover();
+        a.ia.bind(a.sec, a.anim);
+      }}
+      on:mouseout={a.ia.mouseout}
+      on:mousemove={a.ia.mousemove}
+      on:focus={a.ia.mouseover}
+      on:blur={a.ia.mouseover}
+      class="grid group"
+    >
+      <div class="{borderAll} bg-[#F0F5FB] aspect-video overflow-hidden">
+        <img
+          class="block w-full h-full object-cover group-hover:scale-[1.06] transition-all duration-200"
+          src={a.img}
+          alt={a.alt}
+          width="1280"
+          height="720"
+          loading="lazy"
+        />
+      </div>
+      <div class="{borderAll} relative block bg-opacity-70 h-[60dvi] lg:h-[20dvi] bg-white">
+        <div class="bg-black h-full transition-all z-0 duration-500 w-full absolute bottom-0 left-0"></div>
+        <div
+          bind:this={a.anim}
+          class="px-[5dvi] lg:px-[2dvi] max-w-[80dvi] flex-col justify-center h-full items-start gap-[4dvi] lg:gap-[1.5dvi] inline-flex relative z-10 bg-white"
+        >
+          <div class=" text-stone-900 text-cap_sm lg:text-cap_lg font-bold uppercase">2026</div>
+          <div class=" text-stone-900 pt-[0.7dvi] text-h2_sm lg:text-h2_lg font-normal font-['ringold-sans']">{a.title}</div>
+          <div class=" text-stone-900 text-cap_sm lg:text-cap_lg font-bold uppercase">{a.tags}</div>
+        </div>
+      </div>
+    </a>
+  {/each}
+</div>
 <a
   href="/digital-intake-and-assessment-platform"
   bind:this={digitalIntakeSectionRef}

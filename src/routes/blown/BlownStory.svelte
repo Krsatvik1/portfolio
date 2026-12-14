@@ -26,27 +26,27 @@
     {
       n: "01",
       name: "Luxury",
-      l: "A ₹2,599 haircut starts on a phone.",
-      m: "The first screen has to feel worth it.",
+      l: "Big photos and a Book button on the first screen.",
+      m: "Then the Blown experience, the four salons and the shop, on a laptop and a phone.",
     },
     {
       n: "02",
-      name: "Control",
-      l: "Four salons. No web team.",
-      m: "Every change is made from a phone, then published.",
+      name: "Editing",
+      l: "The team edits each salon from a phone and publishes it.",
+      m: "Open a salon, change its name, press Publish, and the site shows the new name.",
     },
     {
       n: "03",
-      name: "Impact",
-      l: "Six months on the new site.",
-      m: "People don't just look. They tap Book.",
+      name: "Results",
+      l: "Visitors grew every month from May to September.",
+      m: "In six months they tapped Book, WhatsApp or Call 3,366 times, and 83% came on a phone.",
     },
   ];
 
   // In P (share of the section's scroll): a step lights from `from`, and clicking it lands on `at`.
   const steps = [
     { label: "The first screen", from: 0, at: 0.016 },
-    { label: "How things unfold", from: 0.096, at: 0.128 },
+    { label: "The Blown experience", from: 0.096, at: 0.128 },
     { label: "Find a salon", from: 0.192, at: 0.224 },
     { label: "Shop the look", from: 0.288, at: 0.32 },
     { label: "Open a salon", from: 0.37, at: 0.448 },
@@ -385,10 +385,10 @@
                   type="button"
                   class="col"
                   style="--i:{i};--u:{d.users / max};--t:{d.taps / max}"
-                  aria-label="{d.m}: {fmt(d.users)} visitors, {d.taps} booking taps"
+                  aria-label="{d.m}: {fmt(d.users)} visitors, {d.taps} taps on Book, WhatsApp or Call"
                 >
                   <span class="col-u"></span><span class="col-t"></span>
-                  <span class="col-tip"><b>{fmt(d.users)}</b> visitors<br /><b>{d.taps}</b> booking taps</span>
+                  <span class="col-tip"><b>{fmt(d.users)}</b> visitors<br /><b>{d.taps}</b> taps on Book, WhatsApp or Call</span>
                 </button>
               {/each}
             </div>
@@ -414,7 +414,7 @@
             {/each}
           </div>
           <p class="bs-source text-base_sm lg:text-base_lg">
-            Google Analytics 4. Taps are clicks, not completed bookings, and one visitor can tap more than once.
+            Source: Google Analytics 4.
           </p>
         </div>
       </div>

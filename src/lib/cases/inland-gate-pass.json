@@ -1,0 +1,270 @@
+{
+ "dir": "gatepass",
+ "tags": "Web App / Gate Pass / QR / Live",
+ "title": "Inland Gate Pass: One Pass per Crew",
+ "intro": "Inland Power is a power group in Jharkhand, with three companies on one plant site. Visitors ask for a gate pass on their own phone. A department head or HR approves it, and the guard scans them in at the gate. I designed every screen and checked each build. It has run at the plant since September 2026.",
+ "role": "Research and design, and every build checked",
+ "lead": [
+  {
+   "f": "01-visitor-group-screen",
+   "w": 555,
+   "h": 1200,
+   "alt": "The visitor's phone: a gate pass request for a crew",
+   "span": "col-span-2 lg:col-span-1"
+  },
+  {
+   "f": "03w-guard-list-screen",
+   "w": 555,
+   "h": 1200,
+   "alt": "The guard's list of who is expected at the gate",
+   "span": "col-span-2 lg:col-span-1"
+  },
+  {
+   "f": "02-head-desk-list",
+   "w": 1200,
+   "h": 564,
+   "alt": "The department head's desk: requests waiting on them",
+   "span": "col-span-4 lg:col-span-2"
+  }
+ ],
+ "roles": [
+  {
+   "label": "Researcher",
+   "text": "Worked through 25 questions on who approves entry, walk-ins, groups and how long a pass lasts. Then listed everyone a visit passes through, from the visitor to the safety officer."
+  },
+  {
+   "label": "Designer",
+   "text": "Wireframed the whole flow in Paper, then drew the final screens for everyone in Inland Power's own colours."
+  },
+  {
+   "label": "Builds",
+   "text": "Wrote what each build round had to do, in Next.js and Postgres, and checked it before it shipped, from 17 September to 18 November."
+  }
+ ],
+ "problem": "Three companies share one plant site and two gates. Every visit needs a yes from the right person before the gate opens. Some crews need protective equipment and a safety check. Some people walk in without booking.",
+ "roadmapNote": "Live a week after the approval flow was decided, then improved until 18 November.",
+ "roadmap": [
+  {
+   "label": "Research and Wireframes",
+   "date": "Aug 26 - Aug 29"
+  },
+  {
+   "label": "Approval Flow Decided",
+   "date": "Sep 15"
+  },
+  {
+   "label": "Build and Launch",
+   "date": "Sep 17 - Sep 22"
+  },
+  {
+   "label": "One Pass per Crew and Three Companies",
+   "date": "Sep 23 - Sep 25"
+  },
+  {
+   "label": "Walk-in Rule and Later Changes",
+   "date": "Sep 28 - Nov 18"
+  }
+ ],
+ "research": {
+  "process": [
+   "25 questions on how the plant handles visits",
+   "Everyone a visit passes through",
+   "Wireframes in Paper",
+   "A check for missing screens"
+  ],
+  "text": "The head of the department being visited approves. HR decides when the department isn't known, when there is no head or the head is away, or when the head sends it back. HR also steps in for walk-ins left waiting at the gate.",
+  "cards": []
+ },
+ "direction": null,
+ "system": {
+  "text": "The colours are lifted from Inland Power's website, so the gate pass looks like the rest of the company. The logo sits on a navy bar and the main button is power blue. Green and amber show where a visit is, like Cleared by safety or Head not available. Red marks a crew that must leave or a request running late.",
+  "type": [
+   {
+    "role": "Text",
+    "face": "Inter, for everything people read",
+    "sample": "Rakesh Gupta, group of 3",
+    "css": "Inter, sans-serif"
+   },
+   {
+    "role": "Codes",
+    "face": "IBM Plex Mono, so a 0 can't pass for an O",
+    "sample": "VIS-136",
+    "css": "'IBM Plex Mono', monospace"
+   }
+  ],
+  "palette": [
+   {
+    "hex": "#0E2756",
+    "name": "Navy",
+    "use": "The top bar and the pass",
+    "ink": "#FFFFFF"
+   },
+   {
+    "hex": "#1A52A8",
+    "name": "Power blue",
+    "use": "The main button",
+    "ink": "#FFFFFF"
+   },
+   {
+    "hex": "#DCE9F7",
+    "name": "Sky pale",
+    "use": "Quiet fills",
+    "ink": "#0E2756"
+   },
+   {
+    "hex": "#127A4A",
+    "name": "Green",
+    "use": "Cleared and let in",
+    "ink": "#FFFFFF"
+   },
+   {
+    "hex": "#9A6206",
+    "name": "Amber",
+    "use": "Waiting or not available",
+    "ink": "#FFFFFF"
+   },
+   {
+    "hex": "#C8242E",
+    "name": "Red",
+    "use": "Must leave or running late",
+    "ink": "#FFFFFF"
+   }
+  ],
+  "images": [
+   {
+    "f": "05-company",
+    "w": 900,
+    "h": 1948,
+    "alt": "The visitor picks a company: the navy bar, Inter and the power blue button",
+    "span": "col-span-2 lg:col-span-1"
+   },
+   {
+    "f": "13-pass-card",
+    "w": 1098,
+    "h": 524,
+    "alt": "The pass on its navy card, marked Safety check required",
+    "span": "col-span-2 lg:col-span-1"
+   }
+  ]
+ },
+ "parts": [
+  {
+   "heading": "The visitor lists the crew with photo IDs and picks the department whose head will approve",
+   "text": "One request covers the whole crew, each person with a government photo ID. Then the visitor picks the company and the department, and each department shows its head. If the head is away, the visitor sees that before sending.",
+   "images": [
+    {
+     "f": "04-group-add",
+     "w": 555,
+     "h": 1200,
+     "alt": "The whole crew on one request, each with a photo ID",
+     "span": "col-span-2 lg:col-span-1"
+    },
+    {
+     "f": "06-department-zoom",
+     "w": 555,
+     "h": 1200,
+     "alt": "Who heads each department, one marked Head not available",
+     "span": "col-span-2 lg:col-span-1"
+    }
+   ]
+  },
+  {
+   "heading": "The department head marks protective equipment, picks who meets the crew and approves",
+   "text": "The crew's request opens on the head's desk. A yes to protective equipment means safety will clear the crew inside. Then the head picks who meets them, adds a note and approves.",
+   "images": [
+    {
+     "f": "08-equipment",
+     "w": 1200,
+     "h": 750,
+     "alt": "The head marks that the crew needs protective equipment",
+     "span": "col-span-4 lg:col-span-3"
+    },
+    {
+     "f": "09-meet-approve",
+     "w": 714,
+     "h": 1200,
+     "alt": "The head picks who meets them and approves",
+     "span": "col-span-2 lg:col-span-1"
+    }
+   ]
+  },
+  {
+   "heading": "HR gets an email after a walk-in waits 15 minutes and approves from the HR desk",
+   "text": "A walk-in registers at the gate and the request goes to the department head. With no answer after 15 minutes, HR gets this email and the walk-in sits at the top of the HR desk. The first answer, from HR or the head, stands.",
+   "images": [
+    {
+     "f": "10-hr-email-top",
+     "w": 1200,
+     "h": 630,
+     "alt": "The email HR gets after a walk-in has waited 15 minutes",
+     "span": "col-span-4 lg:col-span-2"
+    },
+    {
+     "f": "11-hr-desk-rows",
+     "w": 1200,
+     "h": 198,
+     "alt": "The walk-in at the top of the HR desk",
+     "span": "col-span-4 lg:col-span-2"
+    },
+    {
+     "f": "12-hr-approves",
+     "w": 824,
+     "h": 1178,
+     "alt": "HR approves",
+     "span": "col-span-2 lg:col-span-1"
+    }
+   ]
+  },
+  {
+   "heading": "The guard scans one pass and lets each person in",
+   "text": "The guard sees each person on the pass with their photo ID and ticks them in. Let them in and Refuse entry stay fixed at the bottom, in reach of a guard standing at the barrier.",
+   "images": [
+    {
+     "f": "14-guard-scan",
+     "w": 555,
+     "h": 1200,
+     "alt": "The guard scans the pass",
+     "span": "col-span-2 lg:col-span-1"
+    },
+    {
+     "f": "15-let-in",
+     "w": 555,
+     "h": 1200,
+     "alt": "Each person ticked in, with Let them in and Refuse entry at the bottom",
+     "span": "col-span-2 lg:col-span-1"
+    }
+   ]
+  },
+  {
+   "heading": "Safety clears the crew inside the gate and the pass shows the time",
+   "text": "The safety officer scans the same pass once the crew is inside, so the guard never holds them. The visitor's pass turns green with the time it was cleared.",
+   "images": [
+    {
+     "f": "16-safety-clears-ids",
+     "w": 1170,
+     "h": 1200,
+     "alt": "The safety officer clears the crew inside",
+     "span": "col-span-2 lg:col-span-1"
+    },
+    {
+     "f": "17-pass-steps",
+     "w": 1170,
+     "h": 735,
+     "alt": "The visitor's pass, cleared by safety with the time",
+     "span": "col-span-2 lg:col-span-1"
+    }
+   ]
+  }
+ ],
+ "developing": "It's a website, with no app to download. Staff sign in with an emailed code or a one-tap link, with no password to forget. Requests reach the person who has to act by email, and by a phone alert once they turn alerts on.",
+ "stack": [
+  "Next.js",
+  "React",
+  "TypeScript",
+  "Express",
+  "Prisma",
+  "Postgres",
+  "Web Push",
+  "Vercel"
+ ]
+}

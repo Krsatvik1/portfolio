@@ -1,0 +1,250 @@
+{
+ "dir": "site",
+ "tags": "Website / CMS / Hindi / Live",
+ "title": "Inland Power: One Site in Two Languages",
+ "intro": "Inland Power is a power group in Jharkhand with three companies on one plant site. Officials check its clearances and builders buy its fly ash bricks. I designed and built its new site in English and Hindi. Officials download the papers, builders ask for a quote, and new papers go in through an editor in both languages.",
+ "role": "Research, design and development",
+ "link": "https://inlandpower.in",
+ "lead": [
+  {
+   "f": "02-reports-clearances",
+   "w": 1200,
+   "h": 750,
+   "alt": "The reports page on a laptop: clearances listed by company, in navy on a pale sky ground",
+   "span": "col-span-4 lg:col-span-3"
+  },
+  {
+   "f": "01-reports-clearances-phone",
+   "w": 555,
+   "h": 1200,
+   "alt": "The same reports page on a phone",
+   "span": "col-span-2 lg:col-span-1"
+  }
+ ],
+ "roles": [
+  {
+   "label": "Researcher",
+   "text": "Read the proposal and the old site and drew the site map. I redrew it when fly ash bricks became a section of their own and Green Energy turned out to mean ethanol only."
+  },
+  {
+   "label": "Designer",
+   "text": "Kept the logo and took the colours from it, then designed 17 desktop screens in Paper. In November I set the site in one plain typeface, with a Hindi face to match."
+  },
+  {
+   "label": "Developer",
+   "text": "Built the site and its editor in Next.js with Payload CMS on Postgres: the Hindi switch, the reports page and the quote form."
+  }
+ ],
+ "problem": "Officials ask to see the clearances, consents and compliance reports of each company. The new site had to list those papers by company and year, read in English and Hindi, and take quote requests for the bricks and blocks the plant makes.",
+ "roadmapNote": "Two days of design in April, then the build from July until the site moved to inlandpower.in in December.",
+ "roadmap": [
+  {
+   "label": "Site Map and Screens",
+   "date": "Apr 28 - Apr 29"
+  },
+  {
+   "label": "Site in English and Hindi",
+   "date": "Jul 18 - Jul 25"
+  },
+  {
+   "label": "Editor and First Papers",
+   "date": "Aug 10 - Sep 28"
+  },
+  {
+   "label": "Reports and New Home",
+   "date": "Nov 10 - Nov 23"
+  },
+  {
+   "label": "Move to inlandpower.in",
+   "date": "Nov 30 - Dec 5"
+  }
+ ],
+ "research": {
+  "process": [
+   "Proposal and old site",
+   "Site map v1 and v2",
+   "Who visits and why",
+   "Client corrections"
+  ],
+  "text": "Four kinds of visitors, each looking for one thing.",
+  "cards": [
+   {
+    "label": "An official",
+    "text": "Looks for a clearance or a compliance report. Design: papers sorted by company and financial year, the way a regulator asks for them."
+   },
+   {
+    "label": "A Hindi reader",
+    "text": "Taps हिन्दी in the menu. Design: the menus, the pages and the report titles switch to Hindi together."
+   },
+   {
+    "label": "A builder",
+    "text": "Wants a price for fly ash bricks, AAC or paver blocks. Design: one form with the quantity, the delivery PIN code and the date, and no sign-up."
+   },
+   {
+    "label": "Whoever adds papers",
+    "text": "Puts a new paper on the downloads page. Design: English and Hindi side by side, with a note while the Hindi is blank."
+   }
+  ]
+ },
+ "direction": {
+  "heading": "Clean White and a Little Futuristic",
+  "text": "The brief kept the logo and asked for the rest to feel clean, white and a little futuristic. So the site is navy type on a pale sky ground with white cards, and the logo's red shows only on alerts.",
+  "images": []
+ },
+ "system": {
+  "text": "Every colour is taken from the logo. Inter sets the English and Mukta the Hindi, in the same roles.",
+  "type": [
+   {
+    "role": "English",
+    "face": "Inter: headings, body and labels",
+    "sample": "Reports and clearances",
+    "css": "Inter, sans-serif"
+   },
+   {
+    "role": "Hindi",
+    "face": "Mukta: the same roles",
+    "sample": "रिपोर्ट और स्वीकृतियाँ",
+    "css": "'Mukta', sans-serif"
+   }
+  ],
+  "palette": [
+   {
+    "hex": "#0E2756",
+    "name": "Inland Blue",
+    "use": "Type and dark bands",
+    "ink": "#FFFFFF"
+   },
+   {
+    "hex": "#1A52A8",
+    "name": "Power Blue",
+    "use": "Buttons, links, filters",
+    "ink": "#FFFFFF"
+   },
+   {
+    "hex": "#F0F5FB",
+    "name": "Sky",
+    "use": "Page ground",
+    "ink": "#0E2756"
+   },
+   {
+    "hex": "#C8242E",
+    "name": "Inland Red",
+    "use": "Alerts only",
+    "ink": "#FFFFFF"
+   }
+  ]
+ },
+ "parts": [
+  {
+   "heading": "Clearances listed by company with their dates",
+   "text": "Pick a company and its clearances show with their dates. Download opens the paper as it was issued.",
+   "images": [
+    {
+     "f": "03-ige-clearances",
+     "w": 1200,
+     "h": 750,
+     "alt": "Inland Green Energy picked: its papers with issue and valid-to dates",
+     "span": "col-span-4 lg:col-span-3"
+    },
+    {
+     "f": "04z-ige-valid-to-zoom",
+     "w": 704,
+     "h": 572,
+     "alt": "One paper close up: valid to 30 September 2028, and Download",
+     "span": "col-span-2 lg:col-span-1"
+    }
+   ]
+  },
+  {
+   "heading": "The site and its reports in Hindi from one tap in the menu",
+   "text": "Tap हिन्दी at the foot of the menu and the page reloads in Hindi. The year and company filters work the same, and the report titles are in Hindi.",
+   "images": [
+    {
+     "f": "06-reports-menu-en",
+     "w": 555,
+     "h": 1200,
+     "alt": "The phone menu in English, with EN and हिन्दी at its foot",
+     "span": "col-span-2 lg:col-span-1"
+    },
+    {
+     "f": "07-menu-hindi",
+     "w": 555,
+     "h": 1200,
+     "alt": "The same menu in Hindi",
+     "span": "col-span-2 lg:col-span-1"
+    },
+    {
+     "f": "09-reports-hindi-ipl-tap",
+     "w": 555,
+     "h": 1200,
+     "alt": "The reports page in Hindi, a year and a company picked",
+     "span": "col-span-2 lg:col-span-1"
+    },
+    {
+     "f": "10-reports-hindi-ipl",
+     "w": 555,
+     "h": 1200,
+     "alt": "The reports for that year, titles in Hindi",
+     "span": "col-span-2 lg:col-span-1"
+    }
+   ]
+  },
+  {
+   "heading": "A quote form for bricks and blocks with one reference number",
+   "text": "A builder picks fly ash bricks, AAC or paver blocks, and types the quantity, the delivery PIN code and the date. The sent screen shows a reference number, and the office gets the same number by email.",
+   "images": [
+    {
+     "f": "11-bricks-band",
+     "w": 1200,
+     "h": 750,
+     "alt": "The fly ash bricks band on the site, with its quote button",
+     "span": "col-span-4 lg:col-span-2"
+    },
+    {
+     "f": "13-quote-sent",
+     "w": 1200,
+     "h": 750,
+     "alt": "The quote sent, with its reference number",
+     "span": "col-span-4 lg:col-span-2"
+    }
+   ]
+  },
+  {
+   "heading": "An editor for new papers that flags a missing Hindi title",
+   "text": "The person adding a paper picks the category, the company and the year, and types the title in both languages. Until the Hindi is written, a note says so and the Hindi row shows the English title. Once the Hindi title is typed, both rows show their own.",
+   "images": [
+    {
+     "f": "16a-desk-draft-top",
+     "w": 1200,
+     "h": 750,
+     "alt": "The editor: a new paper in draft, flagged as having no Hindi title yet",
+     "span": "col-span-4 lg:col-span-2"
+    },
+    {
+     "f": "16b-desk-rows-left",
+     "w": 1200,
+     "h": 378,
+     "alt": "The two rows a visitor will see, the Hindi one still carrying the English title",
+     "span": "col-span-4 lg:col-span-2"
+    },
+    {
+     "f": "18-desk-published-left",
+     "w": 1200,
+     "h": 378,
+     "alt": "Published, with the English and Hindi rows each in their own language",
+     "span": "col-span-4 lg:col-span-2"
+    }
+   ]
+  }
+ ],
+ "developing": "The site and the editor are separate apps on one codebase and one database. Every enquiry is saved before any email is sent, with reCAPTCHA and a limit per sender in front of the form. The editor records when the English and the Hindi of each field last changed, so it knows when the Hindi is out of date.",
+ "stack": [
+  "Next.js",
+  "React",
+  "TypeScript",
+  "Tailwind CSS",
+  "Payload CMS",
+  "Postgres",
+  "Docker"
+ ]
+}

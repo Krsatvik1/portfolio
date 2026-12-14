@@ -68,8 +68,8 @@
       </p>
     </div>
     <div class="h-full flex flex-col justify-end col-span-2 lg:col-span-1">
-      <Title label="Team" text_size="h2" sm_col_span="2" lg_col_span="1" height="h-[15dvi] lg:h-[5dvi]" marginT={true} />
-      <Body label="Solo design and build" sm_col_span="2" lg_col_span="1" text_col="col-span-1" height="h-[15dvi] lg:h-[5dvi]" />
+      <Title label="Role" text_size="h2" sm_col_span="2" lg_col_span="1" height="h-[15dvi] lg:h-[5dvi]" marginT={true} />
+      <Body label="Research, design and build" sm_col_span="2" lg_col_span="1" text_col="col-span-1" height="h-[15dvi] lg:h-[5dvi]" />
       <a
         href="https://beanwiseacademy.com"
         target="_blank"

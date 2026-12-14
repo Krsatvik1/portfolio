@@ -1,0 +1,231 @@
+{
+ "dir": "compliance",
+ "tags": "Web App / Legal Duties / Approvals",
+ "title": "Inland Compliance: Legal Duties Set Up Once",
+ "intro": "Inland Power is a power group in Jharkhand with three companies on one plant site. Each company has legal payments and returns that fall due every month, quarter or year. I designed and built an app where each one is set up once. It comes back on its own date, and it closes only when the department head approves the proof.",
+ "role": "Research, design and development",
+ "lead": [
+  {
+   "f": "10-fit",
+   "w": 1200,
+   "h": 693,
+   "alt": "One duty on the canvas: a row of step cards ending in the head’s approval",
+   "span": "col-span-4 lg:col-span-3"
+  },
+  {
+   "f": "19-statement",
+   "w": 900,
+   "h": 1948,
+   "alt": "The head's phone: what was sent, the approval statement, Approve and Send back",
+   "span": "col-span-2 lg:col-span-1"
+  }
+ ],
+ "roles": [
+  {
+   "label": "Researcher",
+   "text": "Went through an earlier tracker, mapped who does, checks and approves each duty, and walked ten everyday jobs through the screens."
+  },
+  {
+   "label": "Designer",
+   "text": "Drew the screens and the system in Paper, then the canvas a duty is built on, the screens for each step, and the phone screens the head approves on."
+  },
+  {
+   "label": "Developer",
+   "text": "Built it in Next.js on Postgres, with sign-in by an emailed code, email and push alerts, and a daily reminder job."
+  }
+ ],
+ "problem": "Someone at the plant has to make sure each payment and return is done on time, by the right person, with proof. In the earlier tracker, each duty's status was picked by hand. A duty marked monthly never came back on its own, and anyone who could edit it could mark it done without anyone checking the proof.",
+ "roadmapNote": "About five weeks, from the first review on 23 October to 26 November.",
+ "roadmap": [
+  {
+   "label": "Audit and Roles",
+   "date": "Oct 23"
+  },
+  {
+   "label": "Screens in Paper",
+   "date": "Oct 23 - Oct 25"
+  },
+  {
+   "label": "The Canvas",
+   "date": "Oct 25 - Oct 27"
+  },
+  {
+   "label": "Repeats and Alerts",
+   "date": "Nov 13 - Nov 18"
+  },
+  {
+   "label": "Step Dates and Reminders",
+   "date": "Nov 26"
+  }
+ ],
+ "research": {
+  "text": "I went through an earlier tracker and wrote down everyone who touches a duty and what they do. Then I walked ten everyday jobs through the screens and checked the wording on all 62 steps they took."
+ },
+ "direction": {
+  "heading": "From a Register to a Canvas",
+  "text": "I first drew it in Paper as a register: a list of duties, with certificates, contractors and licences around it. Two days in I changed the plan. Each duty became a row of cards read left to right, one for each step, with the head's approval always last. The cards sit on a dotted canvas you can zoom and fit, so a whole duty shows at once.",
+  "images": []
+ },
+ "system": {
+  "text": "It looks like Inland's gate pass, so the two feel like one set of tools: a navy bar, a pale blue ground and one typeface, Inter. Colour shows how each date is going and whose turn it is.",
+  "type": [
+   {
+    "role": "Everything",
+    "face": "Inter, the same as the gate pass",
+    "sample": "Pay the PF",
+    "css": "Inter, sans-serif"
+   }
+  ],
+  "palette": [
+   {
+    "hex": "#0E2756",
+    "name": "Navy",
+    "use": "The top bar and the text",
+    "ink": "#FFFFFF"
+   },
+   {
+    "hex": "#1A52A8",
+    "name": "Blue",
+    "use": "Buttons and whose turn it is",
+    "ink": "#FFFFFF"
+   },
+   {
+    "hex": "#F0F5FB",
+    "name": "Pale blue",
+    "use": "The ground and the canvas",
+    "ink": "#0E2756"
+   },
+   {
+    "hex": "#127A4A",
+    "name": "Green",
+    "use": "Done",
+    "ink": "#FFFFFF"
+   },
+   {
+    "hex": "#9A6206",
+    "name": "Amber",
+    "use": "Due within 7 days",
+    "ink": "#FFFFFF"
+   },
+   {
+    "hex": "#C8242E",
+    "name": "Red",
+    "use": "Late",
+    "ink": "#FFFFFF"
+   }
+  ],
+  "images": [
+   {
+    "f": "02-list-ethanol-pf",
+    "w": 1200,
+    "h": 750,
+    "alt": "A compliance lead's list of duties",
+    "span": "col-span-4 lg:col-span-2"
+   },
+   {
+    "f": "13-step-open",
+    "w": 1200,
+    "h": 750,
+    "alt": "One step open: amber for its date, blue for whose turn",
+    "span": "col-span-4 lg:col-span-2"
+   }
+  ]
+ },
+ "parts": [
+  {
+   "heading": "Each duty is set up once as steps that end with the head's approval",
+   "text": "The first card says what the duty is, which plant, how often it repeats and its next due dates. Each step gets a person, a checker if needed, and its own date, worked back from the legal due date.",
+   "images": [
+    {
+     "f": "08-step-2-card",
+     "w": 608,
+     "h": 996,
+     "alt": "A step card with its person, its checker and its date",
+     "span": "col-span-2 lg:col-span-1"
+    }
+   ]
+  },
+  {
+   "heading": "Each person is emailed on their turn and sends the proof",
+   "text": "The email opens their step, with the file from the step before it. It can't be sent on until the amount, the receipt, the reference number and the date are in.",
+   "images": [
+    {
+     "f": "12-turn-email",
+     "w": 1200,
+     "h": 520,
+     "alt": "The email: your turn to pay the PF and upload the challan",
+     "span": "col-span-4 lg:col-span-2"
+    },
+    {
+     "f": "15-reference-date",
+     "w": 1200,
+     "h": 750,
+     "alt": "The step filled in, ready to send for checking",
+     "span": "col-span-4 lg:col-span-2"
+    }
+   ]
+  },
+  {
+   "heading": "The head reads what was sent and approves from a phone",
+   "text": "It reaches the head after the check. The approval reads “I have seen the government receipt and I approve this record.” Sending it back needs a reason.",
+   "images": [
+    {
+     "f": "20-approved-steps",
+     "w": 1170,
+     "h": 930,
+     "alt": "Approved: every step ticked",
+     "span": "col-span-2 lg:col-span-1"
+    }
+   ]
+  },
+  {
+   "heading": "Each month is kept as a record and the next one opens on its own",
+   "text": "The record keeps who did each step and when, with the files, the check and the head's approval.",
+   "images": [
+    {
+     "f": "22-record-card",
+     "w": 714,
+     "h": 376,
+     "alt": "The month's record: due date, approved, plant and how often it repeats",
+     "span": "col-span-2 lg:col-span-1"
+    },
+    {
+     "f": "23-record-steps-zoom",
+     "w": 1200,
+     "h": 852,
+     "alt": "Who did each step and when, with the files and the check",
+     "span": "col-span-4 lg:col-span-2"
+    },
+    {
+     "f": "24-record-approval",
+     "w": 662,
+     "h": 392,
+     "alt": "Approved, with the time and on time",
+     "span": "col-span-2 lg:col-span-1"
+    },
+    {
+     "f": "25-due-dates",
+     "w": 720,
+     "h": 523,
+     "alt": "The due dates: this month approved, the next one already open",
+     "span": "col-span-2 lg:col-span-1"
+    }
+   ]
+  }
+ ],
+ "developing": "The server, not just the screen, refuses a step with a required answer missing, a check without every box ticked and a send-back without a reason. It's built to remind each person 7, 3, 2 and 1 days before their own date and on the day, by the app's bell, email and push.",
+ "stack": [
+  "Next.js",
+  "React",
+  "TypeScript",
+  "Postgres",
+  "Prisma",
+  "Amazon SES",
+  "Web Push",
+  "Docker"
+ ],
+ "close": {
+  "label": "Where it stands",
+  "text": "Live behind Inland's staff sign-in."
+ }
+}

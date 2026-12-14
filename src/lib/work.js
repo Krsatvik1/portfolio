@@ -5,8 +5,10 @@
 // href: its page here, the live site, or the post.
 export const work = [
   { id: "beanwise", year: "2026", name: "BeanWise", line: "A coffee school ready to sell its own seats", tags: "Website / Booking / Office App", href: "/beanwise", clip: true },
-  { id: "blown", year: "2026", name: "Blown", line: "Four salons, one site", tags: "Website / CMS / Analytics / Live", href: "/blown", clip: true, dark: true },
-  { id: "inland", year: "2026", name: "Inland Power", line: "A power producer's site and tools", tags: "Website / Tenders / Gate Pass / Live", href: "https://inlandpower.in", clip: true },
+  { id: "blown", year: "2026", name: "Blown", line: "Site that feels luxurious", tags: "Website / CMS / Analytics / Live", href: "/blown", clip: true, dark: true },
+  { id: "inland-power", year: "2026", name: "Inland Power", line: "One site in two languages", tags: "Website / CMS / Hindi / Live", href: "/inland-power" },
+  { id: "inland-gate-pass", year: "2026", name: "Inland Gate Pass", line: "One pass per crew", tags: "Web App / Gate Pass / QR / Live", href: "/inland-gate-pass" },
+  { id: "inland-compliance", year: "2026", name: "Inland Compliance", line: "Legal duties set up once", tags: "Web App / Legal Duties / Approvals", href: "/inland-compliance" },
   { id: "digital-intake", year: "2024–26", name: "Digital Intake", line: "An assessment platform for a psychology clinic", tags: "Product / Webapp / AI / NDA", href: "/digital-intake-and-assessment-platform", fit: "contain" },
   { id: "allotropes", year: "2026", name: "Allotropes", line: "My studio's name, mark and site", tags: "Brand / WebGL / Website / Live", href: "https://allotropes.design", clip: true },
   { id: "keep-working", year: "2026", name: "Keep Working", line: "Claude sessions on the desktop", tags: "macOS App / Open Source", href: "/get-keep-working", clip: true, dark: true },
