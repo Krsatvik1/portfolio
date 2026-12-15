@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nuuk Home, a redesign prototype · Kumar Satvik</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Short films of a working prototype that reimagines the Nuuk Home app. A design concept by Kumar Satvik.">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://krsatvik.xyz/nuuk">
+<meta property="og:title" content="Nuuk Home, a redesign prototype">
+<meta property="og:description" content="Short films of the working prototype. A design concept by Kumar Satvik.">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://use.typekit.net" crossorigin>
+<link rel="stylesheet" href="https://use.typekit.net/zmg8fnp.css">
+<style>
+:root{--ink:#181818;--grey:#6b6b6b;--line:#e6e6e6;--red:#ff003c}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:#fff}
+body{margin:0;color:var(--ink);background:#fff;font:400 16px/1.4 "inter-variable",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+header{max-width:1240px;margin:0 auto;padding:clamp(28px,6vw,64px) clamp(18px,4vw,40px) clamp(20px,3vw,32px)}
+h1{margin:0;font-weight:650;font-size:clamp(30px,5.4vw,56px);line-height:1.02;letter-spacing:-.025em;text-wrap:balance}
+.lede{margin:14px 0 0;max-width:38em;color:var(--grey);font-size:clamp(15px,1.6vw,17px);text-wrap:pretty}
+.by{margin:10px 0 0;font-size:14px;color:var(--grey)}
+.by a{text-underline-offset:3px}
+main{max-width:1240px;margin:0 auto;padding:0 clamp(18px,4vw,40px) 56px;display:grid;gap:clamp(22px,3vw,36px);grid-template-columns:1fr}
+@media (min-width:640px){main{grid-template-columns:1fr 1fr}}
+@media (min-width:1040px){main{grid-template-columns:1fr 1fr 1fr}}
+figure{margin:0}
+.v{position:relative;aspect-ratio:1/1;border-radius:20px;overflow:hidden;background:#f4f4f4;cursor:pointer}
+.v video{display:block;width:100%;height:100%;object-fit:cover}
+.v .pp{position:absolute;right:12px;bottom:12px;width:40px;height:40px;border-radius:50%;background:rgba(24,24,24,.72);display:grid;place-items:center;opacity:0;transition:opacity .2s}
+.v.paused .pp{opacity:1}
+.v .pp svg{width:16px;height:16px;fill:#fff}
+figcaption{padding:12px 2px 0}
+figcaption b{display:block;font-weight:600;font-size:17px;letter-spacing:-.01em}
+figcaption span{display:block;margin-top:3px;color:var(--grey);font-size:15px;text-wrap:pretty}
+.more{grid-column:1/-1;color:var(--grey);font-size:14px;margin:0}
+footer{max-width:1240px;margin:0 auto;padding:0 clamp(18px,4vw,40px) 40px;color:var(--grey);font-size:13px}
+@media (prefers-reduced-motion:reduce){.v .pp{transition:none}}
+</style>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-DDSE78JR6C"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-DDSE78JR6C');
+(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","zs3be4toii");</script>
+</head>
+<body>
+<header>
+  <h1>Nuuk Home, reimagined</h1>
+  <p class="lede">A working prototype of a new Nuuk Home app. Each film shows one thing it does that the current app doesn't.</p>
+  <p class="by">A design concept by <a href="https://krsatvik.xyz/">Kumar Satvik</a>. Not made by or affiliated with Nuuk.</p>
+</header>
+<main id="films"></main>
+<footer>Recorded from the working prototype, not mock-ups.</footer>
+<script>
+// One entry per film. Set ready: true once its mp4 and webp are in /nuuk/films/.
+const FILMS = [
+  { slug: 'every-product', title: 'Every product, one home', line: 'The whole range in one app: what is on now, room by room, and products nearby by Bluetooth.', ready: false },
+  { slug: 'cooking', title: 'Cooking', line: 'A live cook on Home, reminders you can drag, and a one-tap verdict when it is done.', ready: false },
+  { slug: 'recipes', title: 'Recipes', line: 'Save a cook as a recipe, name a juice with a photo, cook it again.', ready: false },
+  { slug: 'robovac', title: 'Robovac', line: 'A product idea: the map down your phone, pick rooms, join them, clean.', ready: true },
+  { slug: 'coming-and-going', title: 'Coming and going', line: 'Who is home, detected by Wi-Fi, and Last one out switching things off.', ready: false },
+  { slug: 'homes-and-people', title: 'Homes and people', line: 'Sign in with a WhatsApp code, invite by code or QR, switch homes.', ready: false },
+  { slug: 'routines', title: 'Routines', line: 'Routines by product, with simple tags for when each one starts.', ready: false },
+  { slug: 'care', title: 'Care', line: 'Filters and jobs as they come due, and the spares for them.', ready: false },
+];
+const main = document.getElementById('films');
+const ready = FILMS.filter((f) => f.ready);
+for (const f of ready) {
+  const fig = document.createElement('figure');
+  fig.innerHTML = `<div class="v" role="button" tabindex="0" aria-label="${f.title}, play or pause"><video muted loop playsinline preload="metadata" poster="/nuuk/films/${f.slug}.webp" src="/nuuk/films/${f.slug}.mp4"></video><span class="pp" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg></span></div><figcaption><b>${f.title}</b><span>${f.line}</span></figcaption>`;
+  main.appendChild(fig);
+}
+if (ready.length < FILMS.length) {
+  const p = document.createElement('p'); p.className = 'more';
+  p.textContent = `${FILMS.length - ready.length} more films are on the way.`;
+  main.appendChild(p);
+}
+// Films play when on screen and pause when not; a tap pauses or plays one.
+const held = new WeakSet();
+const io = new IntersectionObserver((es) => es.forEach((e) => {
+  const v = e.target.querySelector('video');
+  if (e.isIntersecting && !held.has(v)) v.play().catch(() => e.target.classList.add('paused'));
+  else v.pause();
+}), { threshold: 0.5 });
+document.querySelectorAll('.v').forEach((box) => {
+  const v = box.querySelector('video');
+  v.addEventListener('play', () => box.classList.remove('paused'));
+  v.addEventListener('pause', () => box.classList.add('paused'));
+  const toggle = () => { if (v.paused) { held.delete(v); v.play(); } else { held.add(v); v.pause(); } };
+  box.addEventListener('click', toggle);
+  box.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+  io.observe(box);
+});
+</script>
+</body>
+</html>
