@@ -2,6 +2,7 @@
   import "../app.css";
   import ButtonSmall from "$lib/components/ButtonSmall.svelte";
   import { onMount } from "svelte";
+  import { goto } from "$app/navigation";
   import Modal from "./Modal.svelte";
   import {
     border,
@@ -53,12 +54,9 @@
       document.querySelector(".animation-1>span").innerHTML = "TVIK";
     }, 100);
   };
+  // the CV button opens /cv, the CV as a page with its PDF to download
   function downloadFile() {
-      const fileUrl = "/CV_Kumar_Satvik.pdf";
-      const link = document.createElement("a");
-      link.href = fileUrl;
-      link.download = "CV_Kumar_Satvik.pdf";
-      link.click();
+      goto("/cv");
     }
   onMount(() => {
     if (bare) return;

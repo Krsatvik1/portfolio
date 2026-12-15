@@ -1,0 +1,410 @@
+{
+ "name": "Kumar Satvik",
+ "pos": "Design Builder, New Delhi. From research to solution, sometimes by the less obvious route.",
+ "contact": [
+  {
+   "label": "krsatvik.xyz",
+   "url": "https://krsatvik.xyz"
+  },
+  {
+   "label": "krsatvik@gmail.com",
+   "url": "mailto:krsatvik@gmail.com"
+  },
+  {
+   "label": "+91 77830 26453",
+   "url": "tel:+917783026453"
+  },
+  {
+   "label": "allotropes.design",
+   "url": "https://allotropes.design"
+  },
+  {
+   "label": "New Delhi, India",
+   "url": null
+  }
+ ],
+ "sections": [
+  {
+   "title": "Projects at Allotropes Design",
+   "note": null,
+   "compact": false,
+   "items": [
+    {
+     "name": "Digital Intake",
+     "meta": [
+      {
+       "label": "2024–26",
+       "url": null
+      },
+      {
+       "label": "Client under NDA",
+       "url": null
+      },
+      {
+       "label": "Case study",
+       "url": "https://krsatvik.xyz/digital-intake-and-assessment-platform"
+      }
+     ],
+     "what": "A clinical AI platform. Designed and built the product for a psychology clinic in North America: patient app, clinician portal, 46 assessments in two languages, and the report engine. An agentic pipeline writes 11-section clinical reports and de-identifies patient data reversibly. Handed over in September 2026.",
+     "impact": "Live from April 2025. By July 2026, 1,222 patients on record, about 9,000 assessments done."
+    },
+    {
+     "name": "Inland Power website",
+     "meta": [
+      {
+       "label": "2026",
+       "url": null
+      },
+      {
+       "label": "inlandpower.in",
+       "url": "https://inlandpower.in"
+      },
+      {
+       "label": "Case study",
+       "url": "https://krsatvik.xyz/inland-power"
+      }
+     ],
+     "what": "A power group in Jharkhand with three companies on one plant site. Designed and built its site in English and Hindi, with an editor so the team adds new papers in both languages. Officials download clearances and builders ask for a fly ash brick quote. Also a brand system around the existing logo, and designed a tender and vendor portal.",
+     "impact": "Live on inlandpower.in in English and Hindi."
+    },
+    {
+     "name": "Inland Gate Pass",
+     "meta": [
+      {
+       "label": "2026",
+       "url": null
+      },
+      {
+       "label": "Case study",
+       "url": "https://krsatvik.xyz/inland-gate-pass"
+      }
+     ],
+     "what": "For the same group: visitors ask for a gate pass on their own phone, a department head or HR approves it, and the guard scans them in. One pass covers a whole crew, across the three companies. Research and every screen, then each build checked before it shipped.",
+     "impact": "In daily use at the plant since September 2026."
+    },
+    {
+     "name": "Inland Compliance",
+     "meta": [
+      {
+       "label": "2026",
+       "url": null
+      },
+      {
+       "label": "Case study",
+       "url": "https://krsatvik.xyz/inland-compliance"
+      }
+     ],
+     "what": "For the same group: each legal payment or return is set up once. It comes back on its own date and closes only when the department head approves the proof. Research, design and development.",
+     "impact": null
+    },
+    {
+     "name": "Blown",
+     "meta": [
+      {
+       "label": "2026",
+       "url": null
+      },
+      {
+       "label": "blown.co.in",
+       "url": "https://blown.co.in"
+      },
+      {
+       "label": "Case study",
+       "url": "https://krsatvik.xyz/blown"
+      }
+     ],
+     "what": "Four premium salons, repositioned upmarket. Research, three journeys, the IA and five art directions, then the build in Next.js with Payload CMS, so the team runs the site themselves.",
+     "impact": "Live in five weeks. 19% of visitors pressed Book on the first screen (1,815 of 9,781, Apr–Nov)."
+    },
+    {
+     "name": "BeanWise",
+     "meta": [
+      {
+       "label": "2026",
+       "url": null
+      },
+      {
+       "label": "beanwiseacademy.com",
+       "url": "https://beanwiseacademy.com"
+      },
+      {
+       "label": "Case study",
+       "url": "https://krsatvik.xyz/beanwise"
+      }
+     ],
+     "what": "A coffee school in Bengaluru. Designed and built a course site on the school’s brand by Orange & Teal, animated its mascot, then built a booking system: dates, emailed sign-in codes, payment, tickets, and an admin for staff.",
+     "impact": "Course site live. Booking built, 1,831 automated tests passing, waiting on the client’s launch."
+    },
+    {
+     "name": "Marichi Labs",
+     "meta": [
+      {
+       "label": "2026",
+       "url": null
+      },
+      {
+       "label": "MarichiPulse",
+       "url": null
+      },
+      {
+       "label": "UX and UI",
+       "url": null
+      }
+     ],
+     "what": "A point-of-sale product launching in Zambia. Lead designer and client contact, working with a second designer. Audited onboarding in the live build, then redesigned the path to a first sale and the selling and billing screens, and handed over a suggested API of 55 endpoints.",
+     "impact": "Found 37 to 63 taps before one sale. Delivered six flows as 45 working screens."
+    },
+    {
+     "name": "Allotropes Design",
+     "meta": [
+      {
+       "label": "2026",
+       "url": null
+      },
+      {
+       "label": "allotropes.design",
+       "url": "https://allotropes.design"
+      }
+     ],
+     "what": "My studio’s own name, mark and site. The site is a 3D lattice drawn in WebGL that the visitor dives into, with a contact form that reaches the studio.",
+     "impact": null
+    }
+   ]
+  },
+  {
+   "title": "Own products",
+   "note": null,
+   "compact": false,
+   "items": [
+    {
+     "name": "Keep Working",
+     "meta": [
+      {
+       "label": "2026",
+       "url": null
+      },
+      {
+       "label": "Get it",
+       "url": "https://krsatvik.xyz/get-keep-working"
+      }
+     ],
+     "what": "An open-source Mac widget that shows every Claude session on the desktop.",
+     "impact": null
+    },
+    {
+     "name": "RefVault",
+     "meta": [
+      {
+       "label": "2026",
+       "url": null
+      },
+      {
+       "label": "dev.to",
+       "url": "https://dev.to/krsatvik1/refvault-a-local-first-design-reference-vault-powered-by-gemma-4-26b-moe-49fo"
+      }
+     ],
+     "what": "A Mac app that runs Gemma 4 on device to search design references by sentence.",
+     "impact": null
+    },
+    {
+     "name": "Traffic",
+     "meta": [
+      {
+       "label": "2026",
+       "url": null
+      },
+      {
+       "label": "itch.io",
+       "url": "https://krsatvik1.itch.io/traffic"
+      }
+     ],
+     "what": "A game made in four days in Godot for GMTK 2026.",
+     "impact": "Placed 562nd of 10,382 for Creativity, top 5.4%."
+    },
+    {
+     "name": "Play",
+     "meta": [
+      {
+       "label": "2026",
+       "url": null
+      },
+      {
+       "label": "See it",
+       "url": "https://krsatvik.xyz/play"
+      }
+     ],
+     "what": "Interaction films for Instagram and X, and a draw-along toy.",
+     "impact": null
+    }
+   ]
+  },
+  {
+   "title": "More projects",
+   "note": null,
+   "compact": true,
+   "items": [
+    {
+     "name": "WhatsApp booking",
+     "meta": [
+      {
+       "label": "2026",
+       "url": null
+      }
+     ],
+     "what": "A coaching practice’s booking, inside WhatsApp.",
+     "impact": null
+    },
+    {
+     "name": "VR Study",
+     "meta": [
+      {
+       "label": "2024",
+       "url": null
+      },
+      {
+       "label": "Behance",
+       "url": "https://www.behance.net/gallery/213525891/Understanding-VR"
+      }
+     ],
+     "what": "Understanding VR: a UX study of virtual reality, made in Unity.",
+     "impact": null
+    },
+    {
+     "name": "Creative Coding",
+     "meta": [
+      {
+       "label": "2024",
+       "url": null
+      },
+      {
+       "label": "Behance",
+       "url": "https://www.behance.net/gallery/193824279/Creative-Coding-Designers-Guider"
+      }
+     ],
+     "what": "A designer’s guide to creative coding, as a publication.",
+     "impact": null
+    },
+    {
+     "name": "INVST",
+     "meta": [
+      {
+       "label": "2023",
+       "url": null
+      },
+      {
+       "label": "Case study",
+       "url": "https://krsatvik.xyz/invst-trade-simulator"
+      }
+     ],
+     "what": "A trade simulator app, with its UI animation.",
+     "impact": null
+    },
+    {
+     "name": "Britinfotech",
+     "meta": [
+      {
+       "label": "2023",
+       "url": null
+      },
+      {
+       "label": "britinfotech.com",
+       "url": "https://britinfotech.com/"
+      }
+     ],
+     "what": "The site for an IT services company.",
+     "impact": null
+    },
+    {
+     "name": "Portfolio sites",
+     "meta": [
+      {
+       "label": "2023",
+       "url": null
+      },
+      {
+       "label": "massiveworks",
+       "url": "https://massiveworks.krsatvik.xyz/"
+      },
+      {
+       "label": "parthsuratwala.com",
+       "url": "https://parthsuratwala.com/"
+      }
+     ],
+     "what": "Massive Works and Parth Suratwala: portfolio sites with UI animation and a CMS.",
+     "impact": null
+    },
+    {
+     "name": "NOTO",
+     "meta": [
+      {
+       "label": "2023",
+       "url": null
+      },
+      {
+       "label": "Behance",
+       "url": "https://www.behance.net/gallery/170368281/Ad-Concept-for-NOTO"
+      }
+     ],
+     "what": "An ad concept, from market research to the ad.",
+     "impact": null
+    },
+    {
+     "name": "Zine",
+     "meta": [
+      {
+       "label": "2022",
+       "url": null
+      },
+      {
+       "label": "Behance",
+       "url": "https://www.behance.net/gallery/207261611/Zine-Art-Deco-Movement"
+      }
+     ],
+     "what": "A zine on the Art Deco movement.",
+     "impact": null
+    }
+   ]
+  }
+ ],
+ "caps": [
+  {
+   "k": "Research",
+   "v": "Market research, personas, journey maps, audits, information architecture"
+  },
+  {
+   "k": "Design",
+   "v": "UI/UX, design systems, typography, motion, 3D, art direction, brand systems"
+  },
+  {
+   "k": "Build",
+   "v": "TypeScript, Next.js, React, SvelteKit, Swift, Godot, GSAP, Payload, Postgres, MongoDB"
+  },
+  {
+   "k": "AI and ship",
+   "v": "LangGraph, Bedrock, on-device Gemma, AWS, Docker, Vercel, GA4, handover"
+  }
+ ],
+ "before": [
+  {
+   "y": "2024–now",
+   "org": "Allotropes Design",
+   "role": "Founder of a studio for brand, product and code"
+  },
+  {
+   "y": "2025",
+   "org": "frog, part of Capgemini Invent",
+   "role": "Interaction design intern"
+  },
+  {
+   "y": "2024",
+   "org": "Now Form",
+   "role": "Design intern"
+  },
+  {
+   "y": "2021–25",
+   "org": "MIT Institute of Design",
+   "role": "Bachelor of Design, Pune"
+  }
+ ],
+ "foot": "Available for contracts and client work"
+}
