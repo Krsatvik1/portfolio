@@ -65,14 +65,15 @@ footer{max-width:1240px;margin:0 auto;padding:0 clamp(18px,4vw,40px) 40px;color:
 <script>
 // One entry per film. Set ready: true once its mp4 and webp are in /nuuk/films/.
 const FILMS = [
-  { slug: 'every-product', title: 'Every product, one home', line: 'The whole range in one app: what is on now, room by room, and products nearby by Bluetooth.', ready: false },
-  { slug: 'cooking', title: 'Cooking', line: 'A live cook on Home, reminders you can drag, and a one-tap verdict when it is done.', ready: false },
-  { slug: 'recipes', title: 'Recipes', line: 'Save a cook as a recipe, name a juice with a photo, cook it again.', ready: false },
-  { slug: 'robovac', title: 'Robovac', line: 'A product idea: the map down your phone, pick rooms, join them, clean.', ready: true },
-  { slug: 'coming-and-going', title: 'Coming and going', line: 'Who is home, detected by Wi-Fi, and Last one out switching things off.', ready: false },
-  { slug: 'homes-and-people', title: 'Homes and people', line: 'Sign in with a WhatsApp code, invite by code or QR, switch homes.', ready: false },
-  { slug: 'routines', title: 'Routines', line: 'Routines by product, with simple tags for when each one starts.', ready: false },
-  { slug: 'care', title: 'Care', line: 'Filters and jobs as they come due, and the spares for them.', ready: false },
+  { slug: 'emulator', title: 'How to test the app', line: 'No Nuuk product at hand? The blue tab on every screen emulates the hardware: press a product\'s keys, or make a new one show up nearby and add it.', ready: true },
+  { slug: 'every-product', title: 'Every product, one home', line: 'The whole range in one app: what is on now, room by room, and products nearby by Bluetooth.', ready: true },
+  { slug: 'cooking', title: 'Cooking', line: 'A live cook on Home, reminders you can drag, and a one-tap verdict when it is done.', ready: true },
+  { slug: 'recipes', title: 'Recipes', line: 'Save a cook as a recipe, name a juice with a photo, cook it again.', ready: true },
+  { slug: 'robovac', title: 'Robovac', line: 'A product idea: every room on one map. Pick the rooms to clean, or join two.', ready: true },
+  { slug: 'coming-and-going', title: 'Coming and going', line: 'Who is home, detected by Wi-Fi, and Last one out switching things off.', ready: true },
+  { slug: 'homes-and-people', title: 'Homes and people', line: 'Invite by code or QR, add a home where you stand or by address, join with a WhatsApp code.', ready: true },
+  { slug: 'routines', title: 'Routines', line: 'Routines by product, with simple tags for when each one starts.', ready: true },
+  { slug: 'care', title: 'Care', line: 'Filters and jobs as they come due, and the spares for them.', ready: true },
 ];
 const main = document.getElementById('films');
 const ready = FILMS.filter((f) => f.ready);
