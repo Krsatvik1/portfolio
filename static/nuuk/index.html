@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Nuuk Home, a redesign prototype · Kumar Satvik</title>
+<title>Nuuk Home, an ecosystem worth not leaving · Kumar Satvik</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="Short films of a working prototype that reimagines the Nuuk Home app. A design concept by Kumar Satvik.">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://krsatvik.xyz/nuuk">
-<meta property="og:title" content="Nuuk Home, a redesign prototype">
+<meta property="og:title" content="Nuuk Home, an ecosystem worth not leaving">
 <meta property="og:description" content="Short films of the working prototype. A design concept by Kumar Satvik.">
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://use.typekit.net" crossorigin>
@@ -25,10 +25,14 @@ h1{margin:0;font-weight:650;font-size:clamp(30px,5.4vw,56px);line-height:1.02;le
 .lede{margin:14px 0 0;max-width:38em;color:var(--grey);font-size:clamp(15px,1.6vw,17px);text-wrap:pretty}
 .by{margin:10px 0 0;font-size:14px;color:var(--grey)}
 .by a{text-underline-offset:3px}
-main{max-width:1240px;margin:0 auto;padding:0 clamp(18px,4vw,40px) 56px;display:grid;gap:clamp(22px,3vw,36px);grid-template-columns:1fr}
-@media (min-width:640px){main{grid-template-columns:1fr 1fr}}
-@media (min-width:1040px){main{grid-template-columns:1fr 1fr 1fr}}
+main{max-width:1240px;margin:0 auto;padding:0 clamp(18px,4vw,40px) 56px;display:grid;gap:clamp(36px,6vw,88px);grid-template-columns:1fr}
 figure{margin:0}
+@media (min-width:900px){
+  figure{display:grid;grid-template-columns:min(760px,calc(100vh - 120px),62vw) 1fr;gap:clamp(28px,3.5vw,56px);align-items:end}
+  figcaption{padding:0 0 18px}
+  figcaption b{font-size:clamp(22px,2vw,28px)}
+  figcaption span{font-size:clamp(16px,1.3vw,18px);max-width:22em}
+}
 .v{position:relative;aspect-ratio:1/1;border-radius:20px;overflow:hidden;background:#f4f4f4;cursor:pointer}
 .v video{display:block;width:100%;height:100%;object-fit:cover}
 .v .pp{position:absolute;right:12px;bottom:12px;width:40px;height:40px;border-radius:50%;background:rgba(24,24,24,.72);display:grid;place-items:center;opacity:0;transition:opacity .2s}
@@ -47,7 +51,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 clamp(18px,4vw,40px) 40px;color:
 </head>
 <body>
 <header>
-  <h1>Nuuk Home, reimagined</h1>
+  <h1>Nuuk Home, an ecosystem worth not leaving</h1>
   <p class="lede">A working prototype of a new Nuuk Home app. Each film shows one thing it does that the current app doesn't.</p>
   <p class="by">A design concept by <a href="https://krsatvik.xyz/">Kumar Satvik</a>. Not made by or affiliated with Nuuk.</p>
 </header>
