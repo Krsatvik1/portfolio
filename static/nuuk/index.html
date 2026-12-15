@@ -23,7 +23,11 @@ a{color:inherit}
 header{max-width:1240px;margin:0 auto;padding:clamp(28px,6vw,64px) clamp(18px,4vw,40px) clamp(20px,3vw,32px)}
 h1{margin:0;font-weight:650;font-size:clamp(30px,5.4vw,56px);line-height:1.02;letter-spacing:-.025em;text-wrap:balance}
 .lede{margin:14px 0 0;max-width:38em;color:var(--grey);font-size:clamp(15px,1.6vw,17px);text-wrap:pretty}
-.by{margin:10px 0 0;font-size:14px;color:var(--grey)}
+.dl{margin:22px 0 0;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.apk{display:inline-block;padding:13px 22px;border-radius:999px;background:var(--ink);color:#fff;text-decoration:none;font-weight:600;font-size:15px}
+.apk:hover{background:#000}
+.dl span{color:var(--grey);font-size:14px}
+.by{margin:14px 0 0;font-size:14px;color:var(--grey)}
 .by a{text-underline-offset:3px}
 main{max-width:1240px;margin:0 auto;padding:0 clamp(18px,4vw,40px) 56px;display:grid;gap:clamp(36px,6vw,88px);grid-template-columns:1fr}
 figure{margin:0}
@@ -53,6 +57,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 clamp(18px,4vw,40px) 40px;color:
 <header>
   <h1>Nuuk Home, an ecosystem worth not leaving</h1>
   <p class="lede">A working prototype of a new Nuuk Home app. Each film shows one thing it does that the current app doesn't.</p>
+  <p class="dl"><a class="apk" href="/nuuk/apk">Download the Android app</a><span>APK, 32 MB</span></p>
   <p class="by">A design concept by <a href="https://krsatvik.xyz/">Kumar Satvik</a>. Not made by or affiliated with Nuuk.</p>
 </header>
 <main id="films"></main>
